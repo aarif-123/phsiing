@@ -1,0 +1,32 @@
+# ============================================================================
+# Vercel Ignore - exclude backend files from frontend deployment
+# ============================================================================
+
+# Backend
+backend/
+api/
+requirements.txt
+requirements-training.txt
+requirements-dev.txt
+Dockerfile
+fly.toml
+deploy/
+
+# Data & models
+data/
+models/
+
+# Notebooks & training
+notebooks/
+training/
+
+# Extension
+extension/
+
+# Misc
+.git/
+.gitignore
+.gitattributes
+.env
+.env.local
+*.log
