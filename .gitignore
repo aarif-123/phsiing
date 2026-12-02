@@ -94,7 +94,6 @@ Thumbs.db
 # --- Misc ---
 *.zip
 *.gz
-*.onnx
 *.pkl
 *.joblib
 conftest.py
