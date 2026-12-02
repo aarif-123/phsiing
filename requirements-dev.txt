@@ -1,0 +1,16 @@
+# ============================================================================
+# PhishGuard AI - Development & Testing Dependencies
+# Install with: pip install -r requirements-dev.txt
+# ============================================================================
+
+# --- Testing ---
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+
+# --- Dashboard (optional, for local Streamlit admin UI) ---
+streamlit>=1.32.0
+pyvis>=0.3.2
+
+# --- Data Analysis & Visualization ---
+matplotlib>=3.8.0
+pandas>=2.2.0
