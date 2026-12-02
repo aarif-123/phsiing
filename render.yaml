@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: phishguard-api
+    env: docker
+    rootDir: .
+    dockerfilePath: ./deploy/Dockerfile.backend
+    dockerContext: .
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: BACKEND_HOST
+        value: "0.0.0.0"
+      - key: BACKEND_PORT
+        value: "8000"
+      - key: ENABLE_L1_CACHE
+        value: "true"
+      - key: ENABLE_LOCAL_PLAYWRIGHT
+        value: "1"
+      - key: SANDBOX_SERVICE_URL
+        value: "http://localhost:8081/render"
