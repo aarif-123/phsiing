@@ -1,6 +1,6 @@
 # ============================================================================
 # PhishGuard AI - Production Runtime Dependencies
-# Everything needed for full backend deployment (FastAPI + ML + Sandbox + Dashboard)
+# Everything needed for full backend deployment (FastAPI + ML + Sandbox)
 # Install with: pip install -r requirements.txt
 # ============================================================================
 
@@ -28,7 +28,3 @@ langgraph>=0.0.30
 
 # --- Sandbox (Playwright for URL rendering) ---
 playwright>=1.42.0
-
-# --- Admin Dashboard (Streamlit) ---
-streamlit>=1.32.0
-pyvis>=0.3.2
