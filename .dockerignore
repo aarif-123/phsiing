@@ -1,0 +1,53 @@
+# ============================================================================
+# Docker ignore - exclude large/unnecessary files from build context
+# ============================================================================
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Large data & training (not needed at runtime)
+training/
+notebooks/
+data/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.so
+.Python
+
+# Virtual environments
+.venv/
+env/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Logs
+logs/
+*.log
+
+# Frontend build artifacts (not needed for backend)
+frontend/node_modules/
+frontend/.next/
+frontend/build/
+frontend/dist/
+
+# Extension build artifacts
+extension/*.crx
+extension/*.pem
+
+# Misc
+*.zip
+*.gz
+*.pkl
+*.joblib
+conftest.py
+pytest.ini

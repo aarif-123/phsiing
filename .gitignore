@@ -84,9 +84,6 @@ frontend/dist/
 extension/*.crx
 extension/*.pem
 
-# --- Docker ---
-.dockerignore
-
 # --- OS ---
 .DS_Store
 Thumbs.db

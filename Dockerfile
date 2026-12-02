@@ -1,23 +1,31 @@
-# Multi-Stage Production Dockerfile for PhishGuard AI Backend
+# ============================================================================
+# PhishGuard AI - Production Dockerfile for Fly.io
+# ============================================================================
 FROM python:3.11-slim as builder
 
 WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# System dependencies for building Python wheels
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
+# Install Python dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir --user -r requirements.txt
 
-# Install Playwright browsers
+# Install Playwright browsers (for sandbox URL rendering)
 RUN python -m playwright install chromium --with-deps
 
+# ============================================================================
 # Final Runtime Image
+# ============================================================================
 FROM python:3.11-slim
 
 WORKDIR /app
@@ -27,6 +35,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/root/.local/bin:$PATH" \
     PORT=8080
 
+# System dependencies for Playwright Chromium headless
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgomp1 \
     libnss3 \
@@ -47,10 +56,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
+# Copy installed Python packages from builder
 COPY --from=builder /root/.local /root/.local
+
+# Copy application code
 COPY backend /app/backend
 COPY data /app/data
-COPY models /app/models
+
+# Copy model files (ONNX is tracked via Git LFS)
+COPY backend/app/models /app/backend/app/models
 
 EXPOSE 8080
 
