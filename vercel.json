@@ -32,15 +32,5 @@
       "src": "/(.*)",
       "dest": "frontend/user-portal/index.html"
     }
-  ],
-  "env": {
-    "SUPABASE_URL": "@supabase_url",
-    "SUPABASE_ANON_KEY": "@supabase_anon_key",
-    "SUPABASE_SERVICE_ROLE_KEY": "@supabase_service_role_key",
-    "SUPABASE_JWT_SECRET": "@supabase_jwt_secret",
-    "DATABASE_URL": "@database_url",
-    "BACKEND_HOST": "0.0.0.0",
-    "BACKEND_PORT": "8000",
-    "ENABLE_L1_CACHE": "true"
-  }
+  ]
 }
