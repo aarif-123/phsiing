@@ -1,6 +1,7 @@
 # ============================================================================
 # PhishGuard AI - Production Runtime Dependencies
-# Only packages needed to run the FastAPI backend + Chrome extension
+# Everything needed for full backend deployment (FastAPI + ML + Sandbox + Dashboard)
+# Install with: pip install -r requirements.txt
 # ============================================================================
 
 # --- Web Framework ---
@@ -14,8 +15,8 @@ numpy>=1.26.0
 onnxruntime>=1.17.0
 
 # --- Backend Features ---
-qdrant-client>=1.8.0      # Vector memory (optional)
-networkx>=3.2.0           # Domain graph engine
+qdrant-client>=1.8.0      # Vector memory / campaign memory
+networkx>=3.2.0           # Domain graph engine (GraphSAGE recon)
 dnspython>=2.6.0          # DNS recon
 python-whois>=0.9.0       # WHOIS lookup
 
@@ -25,5 +26,9 @@ httpx>=0.27.0
 # --- Agentic Workflow (Layer 4) ---
 langgraph>=0.0.30
 
-# --- Sandbox (optional, for URL rendering) ---
-# playwright>=1.42.0  # Uncomment if running Playwright sandbox locally
+# --- Sandbox (Playwright for URL rendering) ---
+playwright>=1.42.0
+
+# --- Admin Dashboard (Streamlit) ---
+streamlit>=1.32.0
+pyvis>=0.3.2
