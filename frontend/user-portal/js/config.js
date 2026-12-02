@@ -7,18 +7,15 @@ const CONFIG = {
   // Set via Vercel environment variables: SUPABASE_URL, SUPABASE_ANON_KEY
   SUPABASE_URL:
     (typeof window !== "undefined" && window.ENV && window.ENV.SUPABASE_URL) ||
-    process.env.SUPABASE_URL ||
     "https://kewlrcakutzbeojpjbms.supabase.co",
   SUPABASE_ANON_KEY:
     (typeof window !== "undefined" && window.ENV && window.ENV.SUPABASE_ANON_KEY) ||
-    process.env.SUPABASE_ANON_KEY ||
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtld2xyY2FrdXR6YmVvanBqYm1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5Mzc2OTYsImV4cCI6MjExMTUxMzY5Nn0.QZlD5rgHLI36PExQJ-vPCy0T9EFbB2xNrzXIFH7yLl0",
 
   // FastAPI Backend API (for scans, reports, preferences, policies)
   // Set via Vercel environment variable: API_BASE_URL
   API_BASE_URL:
     (typeof window !== "undefined" && window.ENV && window.ENV.API_BASE_URL) ||
-    process.env.API_BASE_URL ||
     "http://localhost:8000",
 
   // Default date range: last 30 days (SRS 4.2)
