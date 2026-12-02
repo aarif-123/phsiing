@@ -31,6 +31,9 @@
           <label for="password">Password</label>
           <input type="password" id="password" placeholder="••••••••" required />
         </div>
+        <div style="text-align: right; margin-bottom: 0.75rem;">
+          <a href="#" id="forgot-password-link" style="color: var(--teal); text-decoration: none; font-size: 0.85rem;">Forgot Password?</a>
+        </div>
         <button type="submit" class="btn btn-primary" style="width: 100%;" id="login-btn">Sign In</button>
       </form>
 
@@ -77,6 +80,35 @@
           alertEl.style.display = 'block';
           btn.disabled = false;
           btn.textContent = 'Sign In';
+        }
+      });
+
+      // Forgot Password handler
+      document.getElementById('forgot-password-link').addEventListener('click', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value.trim();
+        const alertEl = document.getElementById('auth-alert');
+
+        if (!email) {
+          alertEl.textContent = 'Please enter your email address';
+          alertEl.style.display = 'block';
+          return;
+        }
+
+        try {
+          const supabaseClient = await getSupabaseClient();
+          const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+            redirectTo: `${window.location.origin}/index.html`
+          });
+
+          if (error) throw error;
+
+          alertEl.textContent = 'Password reset link sent to your email';
+          alertEl.style.display = 'block';
+          alertEl.style.color = 'var(--success-color, #4caf50)';
+        } catch (err) {
+          alertEl.textContent = err.message || 'Failed to send reset email';
+          alertEl.style.display = 'block';
         }
       });
     });
