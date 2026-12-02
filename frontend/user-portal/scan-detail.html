@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhishGuard AI - Scan Detail</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-helper.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/api.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">🛡️</div>
+        <div>
+          <div class="brand-text-title">PhishGuard</div>
+          <div class="brand-text-sub">Browse Safe. Stay Safe.</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="nav-item">
+          <span class="nav-icon">🏠</span>
+          <span class="nav-label">Overview</span>
+        </a>
+        <a href="scans.html" class="nav-item active">
+          <span class="nav-icon">📜</span>
+          <span class="nav-label">Activity History</span>
+        </a>
+        <a href="reports.html" class="nav-item">
+          <span class="nav-icon">🚩</span>
+          <span class="nav-label">My Reports</span>
+        </a>
+        <a href="preferences.html" class="nav-item">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Protection Settings</span>
+        </a>
+        <a href="about.html" class="nav-item">
+          <span class="nav-icon">ℹ️</span>
+          <span class="nav-label">About</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <div class="status-shield">🛡️</div>
+          <div>
+            <div style="color: var(--text); font-size: 0.85rem; font-weight: 600;">Protection Active</div>
+            <div style="color: var(--text-muted); font-size: 0.72rem;">Real-time scanning enabled</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-bar">
+        <div class="welcome">
+          <h1>Scan Detail</h1>
+          <p>Full detection verdict, forensic evidence, and incorrect-detection reporting</p>
+        </div>
+        <div class="top-actions">
+          <a href="scans.html" class="btn btn-secondary btn-sm">← Back to History</a>
+          <div class="user-menu">
+            <span id="user-email-top" class="user-email"></span>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="content">
+        <div id="detail-alert" class="alert alert-error" style="display: none;"></div>
+        <div id="detail-loading" class="loading">
+          <div class="loading-spinner"></div>
+          <p>Loading scan details...</p>
+        </div>
+
+        <div id="detail-content" style="display: none;">
+          <div class="scan-meta">
+            <div class="scan-meta-item">
+              <div class="label">Scan ID</div>
+              <div class="value" id="detail-scan-id">—</div>
+            </div>
+            <div class="scan-meta-item">
+              <div class="label">Original Verdict</div>
+              <div class="value" id="detail-verdict"><span class="badge badge-unknown">UNKNOWN</span></div>
+            </div>
+            <div class="scan-meta-item">
+              <div class="label">Risk Score</div>
+              <div class="value" id="detail-risk-score">0%</div>
+            </div>
+            <div class="scan-meta-item">
+              <div class="label">Layer Reached</div>
+              <div class="value" id="detail-layer">—</div>
+            </div>
+            <div class="scan-meta-item">
+              <div class="label">Timestamp</div>
+              <div class="value" id="detail-timestamp">—</div>
+            </div>
+            <div class="scan-meta-item">
+              <div class="label">Prevention Action</div>
+              <div class="value" id="detail-policy">—</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom: 1.25rem;">
+            <h3 style="color: var(--text); margin-bottom: 0.75rem; font-size: 1rem;">Target URL (Non-Executable)</h3>
+            <div id="detail-url" style="word-break: break-all; font-family: monospace; font-size: 0.9rem; color: var(--teal); background: var(--navy); padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border);"></div>
+          </div>
+
+          <div class="card" style="margin-bottom: 1.25rem;">
+            <h3 style="color: var(--text); margin-bottom: 0.75rem; font-size: 1rem;">Forensic Evidence</h3>
+            <ul class="evidence-list" id="detail-evidence"></ul>
+          </div>
+
+          <div class="card" style="margin-bottom: 1.25rem;">
+            <h3 style="color: var(--text); margin-bottom: 0.75rem; font-size: 1rem;">Prevention & Review Status</h3>
+            <div class="scan-meta" style="margin-bottom: 0;">
+              <div class="scan-meta-item" style="background: var(--navy);">
+                <div class="label">Action Taken</div>
+                <div class="value" id="detail-prevention-action">—</div>
+              </div>
+              <div class="scan-meta-item" style="background: var(--navy);">
+                <div class="label">Admin Review Status</div>
+                <div class="value" id="detail-admin-review">Not reviewed</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="color: var(--text); margin-bottom: 0.5rem; font-size: 1rem;">Report Incorrect Detection</h3>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">If you believe this detection verdict is inaccurate, submit a report for administrator review.</p>
+            <div id="report-alert" class="alert alert-error" style="display: none;"></div>
+            <div id="report-success" class="alert alert-success" style="display: none;"></div>
+            <form id="report-form">
+              <div class="form-group">
+                <label for="report-comment">Explanation</label>
+                <textarea id="report-comment" rows="3" placeholder="Why do you believe this detection is incorrect?"></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary" id="report-btn">Submit Report</button>
+              <button type="button" class="btn btn-secondary" style="margin-left: 0.5rem;" onclick="document.getElementById('report-form').reset()">Clear</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function escapeHtml(str) {
+      if (!str) return '';
+      const div = document.createElement('div');
+      div.textContent = String(str);
+      return div.innerHTML;
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const scanId = urlParams.get('id');
+
+      const supabaseClient = await getSupabaseClient();
+      window.supabase = supabaseClient;
+
+      const user = await requireAuth();
+      if (!user) return;
+      document.getElementById('user-email-top').textContent = user.email;
+
+      if (!scanId) {
+        document.getElementById('detail-loading').style.display = 'none';
+        document.getElementById('detail-alert').textContent = 'No scan ID provided.';
+        document.getElementById('detail-alert').style.display = 'block';
+        return;
+      }
+
+      const loading = document.getElementById('detail-loading');
+      const content = document.getElementById('detail-content');
+      const alertEl = document.getElementById('detail-alert');
+
+      try {
+        const scan = await getScanDetail(scanId);
+        if (!scan) throw new Error('Scan not found');
+
+        const verdict = (scan.verdict || 'UNKNOWN').toUpperCase();
+        document.getElementById('detail-scan-id').textContent = scan.scan_id || '—';
+        document.getElementById('detail-verdict').innerHTML =
+          `<span class="badge badge-${verdict.toLowerCase()}">${escapeHtml(verdict)}</span>`;
+        document.getElementById('detail-risk-score').textContent = ((scan.risk_score || 0) * 100).toFixed(1) + '%';
+        document.getElementById('detail-layer').textContent = scan.layer_reached || '—';
+        document.getElementById('detail-timestamp').textContent = new Date(scan.created_at).toLocaleString();
+        document.getElementById('detail-policy').textContent = scan.policy_decision || '—';
+        document.getElementById('detail-url').textContent = scan.redacted_url || scan.original_domain || '—';
+
+        const evidenceEl = document.getElementById('detail-evidence');
+        const evidence = scan.evidence || {};
+        const reasons = Array.isArray(evidence.reasons) ? evidence.reasons : [];
+        if (reasons.length === 0) {
+          evidenceEl.innerHTML = '<li style="color: var(--text-muted);">No forensic evidence recorded for this scan.</li>';
+        } else {
+          evidenceEl.innerHTML = reasons.map(r => '<li>' + escapeHtml(r) + '</li>').join('');
+        }
+
+        document.getElementById('detail-prevention-action').textContent = scan.policy_decision || 'No prevention action recorded';
+        document.getElementById('detail-admin-review').textContent = scan.review_status || 'Not reviewed';
+
+        loading.style.display = 'none';
+        content.style.display = 'block';
+
+        document.getElementById('report-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById('report-btn');
+          const reportAlert = document.getElementById('report-alert');
+          const reportSuccess = document.getElementById('report-success');
+          const comment = document.getElementById('report-comment').value.trim();
+
+          if (!comment) {
+            reportAlert.textContent = 'Please enter an explanation.';
+            reportAlert.style.display = 'block';
+            return;
+          }
+
+          btn.disabled = true;
+          btn.textContent = 'Submitting...';
+          reportAlert.style.display = 'none';
+          reportSuccess.style.display = 'none';
+
+          try {
+            await submitReport(scanId, comment);
+            reportSuccess.textContent = 'Report submitted successfully. It will appear in My Reports with status PENDING.';
+            reportSuccess.style.display = 'block';
+            document.getElementById('report-form').reset();
+          } catch (err) {
+            reportAlert.textContent = err.message;
+            reportAlert.style.display = 'block';
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Submit Report';
+          }
+        });
+      } catch (err) {
+        loading.style.display = 'none';
+        alertEl.textContent = err.message;
+        alertEl.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

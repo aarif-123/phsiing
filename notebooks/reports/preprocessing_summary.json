@@ -1,0 +1,53 @@
+{
+    "total_records": 3092,
+    "class_distribution": {
+        "0": 1546,
+        "1": 1546
+    },
+    "source_distribution": {
+        "Nazario": 1546,
+        "CEAS_08": 387,
+        "SpamAssasin": 387,
+        "Ling": 386,
+        "Enron": 386
+    },
+    "token_statistics": {
+        "mean": 622.4767141009056,
+        "median": 237.0,
+        "p90": 927.9000000000001,
+        "p95": 1391.699999999999,
+        "p99": 4375.720000000001,
+        "maximum": 463701
+    },
+    "invalid_records_removed": 0,
+    "exact_duplicates_removed": 0,
+    "near_duplicate_pairs_flagged": 213,
+    "long_emails_flagged": 30,
+    "extreme_emails_flagged": 2,
+    "truncation_analysis": [
+        {
+            "max_length": 128,
+            "emails_truncated": 2305,
+            "emails_fully_retained_percent": 25.45,
+            "overall_token_retention_percent": 18.67
+        },
+        {
+            "max_length": 256,
+            "emails_truncated": 1436,
+            "emails_fully_retained_percent": 53.56,
+            "overall_token_retention_percent": 30.98
+        },
+        {
+            "max_length": 384,
+            "emails_truncated": 938,
+            "emails_fully_retained_percent": 69.66,
+            "overall_token_retention_percent": 38.63
+        },
+        {
+            "max_length": 512,
+            "emails_truncated": 651,
+            "emails_fully_retained_percent": 78.95,
+            "overall_token_retention_percent": 43.82
+        }
+    ]
+}

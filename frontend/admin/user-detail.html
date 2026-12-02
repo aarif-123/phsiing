@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PhishGuard AI · User Detail</title><link rel="stylesheet" href="css/admin.css"></head>
+<body data-page="user-detail"><div class="app"><aside class="sidebar"><div class="brand"><div class="brand-mark">⬡</div><div><strong>PhishGuard AI</strong><small>Admin console</small></div></div><div class="nav-label">Workspace</div><nav class="nav"><a class="" href="admin-overview.html"><span class="ico">⌂</span>Overview</a>
+<a class="" href="report-review.html"><span class="ico">▤</span>Report Review</a>
+<a class="" href="threat-feed.html"><span class="ico">ϟ</span>Threat Feed</a>
+<a class="" href="policies.html"><span class="ico">⇄</span>Allow / Block List</a>
+<a class="active" href="users.html"><span class="ico">♙</span>Users</a>
+<a class="" href="system-health.html"><span class="ico">♡</span>System Health</a>
+<a class="" href="audit-logs.html"><span class="ico">≡</span>Audit Logs</a>
+<a class="" href="../user-portal/dashboard.html"><span class="ico">👤</span>User Portal</a></nav><div class="sidebar-bottom"><div class="admin-chip"><div class="avatar">A</div><div><strong>Administrator</strong><small>Secure access</small></div></div><button id="admin-logout-btn" class="logout-btn" title="Log out">🚪 Log out</button></div></aside>
+<main class="main"><header class="topbar"><div class="breadcrumb">PhishGuard <span class="muted">/ Admin / Users / User detail</span></div><div class="top-right"><span class="connection"><i class="dot"></i> API connection must be verified</span><span class="avatar">A</span></div></header><section class="content"><div class="page-head"><div><h1>User activity</h1><p>Account details, scans and submitted reports</p></div><div class="actions"><a class="button" href="users.html">← Back to users</a></div></div>
+<div class="notice">This page requires a user ID in the URL, for example <span class="mono">user-detail.html?id=USER_ID</span>. Identity fields are shown only to authorized administrators.</div>
+<section class="panel"><div class="panel-head"><div><h2>Account profile</h2><p>Basic account details and status</p></div><span id="user-status" class="badge unknown">UNKNOWN</span></div><div id="user-profile" class="stack"><div class="empty">Loading account…</div></div></section>
+<section class="panel"><div class="panel-head"><div><h2>Recent scan activity</h2><p>Scans associated with this user</p></div></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Domain</th><th>Verdict</th><th>Risk</th><th>Prevention</th><th>Scan ID</th></tr></thead><tbody id="user-scans"><tr><td colspan="6" class="empty">Loading scan activity…</td></tr></tbody></table></div></section>
+<section class="panel"><div class="panel-head"><div><h2>Submitted reports</h2><p>Reports submitted by this user</p></div></div><div class="table-wrap"><table><thead><tr><th>Submitted</th><th>Domain</th><th>Original verdict</th><th>Status</th><th>Report ID</th></tr></thead><tbody id="user-reports"><tr><td colspan="5" class="empty">Loading reports…</td></tr></tbody></table></div></section>
+<div class="page-foot"><span>PhishGuard AI · Admin workspace</span><span>Authorized admin access only</span></div></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../user-portal/js/config.js"></script>
+<script src="../user-portal/js/supabase-helper.js"></script>
+<script src="../user-portal/js/auth.js"></script>
+<script src="../user-portal/js/api.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/admin-auth.js"></script><script src="js/user-detail.js"></script></body></html>

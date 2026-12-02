@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhishGuard AI - Protection Settings</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-helper.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/api.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">🛡️</div>
+        <div>
+          <div class="brand-text-title">PhishGuard</div>
+          <div class="brand-text-sub">Browse Safe. Stay Safe.</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="nav-item">
+          <span class="nav-icon">🏠</span>
+          <span class="nav-label">Overview</span>
+        </a>
+        <a href="scans.html" class="nav-item">
+          <span class="nav-icon">📜</span>
+          <span class="nav-label">Activity History</span>
+        </a>
+        <a href="reports.html" class="nav-item">
+          <span class="nav-icon">🚩</span>
+          <span class="nav-label">My Reports</span>
+        </a>
+        <a href="preferences.html" class="nav-item active">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Protection Settings</span>
+        </a>
+        <a href="about.html" class="nav-item">
+          <span class="nav-icon">ℹ️</span>
+          <span class="nav-label">About</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <div class="status-shield">🛡️</div>
+          <div>
+            <div style="color: var(--text); font-size: 0.85rem; font-weight: 600;">Protection Active</div>
+            <div style="color: var(--text-muted); font-size: 0.72rem;">Real-time scanning enabled</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-bar">
+        <div class="welcome">
+          <h1>Protection Settings</h1>
+          <p>Configure how the PhishGuard browser extension protects you in real time</p>
+        </div>
+        <div class="top-actions">
+          <div class="user-menu">
+            <span id="user-email-top" class="user-email"></span>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="content" style="max-width: 820px;">
+        <div id="prefs-alert" class="alert alert-error" style="display: none;"></div>
+        <div id="prefs-success" class="alert alert-success" style="display: none;"></div>
+        <div id="prefs-loading" class="loading">
+          <div class="loading-spinner"></div>
+          <p>Loading preferences...</p>
+        </div>
+
+        <div id="prefs-content" style="display: none;">
+          <form id="prefs-form">
+            <div class="card" style="margin-bottom: 1.25rem;">
+              <div class="setting-item" style="padding-top: 0;">
+                <div class="setting-icon">🔒</div>
+                <div class="setting-info">
+                  <div class="setting-title">Lock password fields while scanning</div>
+                  <div class="setting-desc">Temporarily disables password input fields while page verification is pending.</div>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="pref-password-lock" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-item">
+                <div class="setting-icon">🔗</div>
+                <div class="setting-info">
+                  <div class="setting-title">Scan links on hover</div>
+                  <div class="setting-desc">Prefetches link verdicts after a 150ms hover delay before you click.</div>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="pref-hover-prefetch" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-item" style="padding-bottom: 0;">
+                <div class="setting-icon">⚠️</div>
+                <div class="setting-info">
+                  <div class="setting-title">Warn on suspicious pages</div>
+                  <div class="setting-desc">Displays an explicit warning banner for SUSPICIOUS verdicts.</div>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="pref-suspicious-warning" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom: 1.5rem;">
+              <h3 style="color: var(--text); font-size: 0.95rem; margin-bottom: 0.35rem;">Unverified / Unknown Page Behavior</h3>
+              <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.85rem;">
+                Choose how the extension handles websites when the detection engine cannot establish a trustworthy verdict.
+              </p>
+              <div class="form-group" style="margin-bottom: 0;">
+                <select id="pref-unknown-behavior">
+                  <option value="warn">Warn and allow (show unverified banner)</option>
+                  <option value="block">Block page (quarantine until verified)</option>
+                  <option value="allow">Allow without warning</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="prefs-save-btn">Save Preferences</button>
+          </form>
+
+          <div class="card" style="margin-top: 1.5rem;">
+            <h3 style="color: var(--text); font-size: 0.95rem; margin-bottom: 0.35rem;">🔗 Connect Browser Extension</h3>
+            <p style="color: var(--text-muted); font-size: 0.8rem; margin-bottom: 0.85rem;">
+              Link the PhishGuard Chrome extension to your account so your browsing activity,
+              blocks and warnings appear in this portal. Generate a one-time code and enter it
+              in the extension popup.
+            </p>
+            <div id="pairing-alert" class="alert alert-error" style="display: none;"></div>
+            <div id="pairing-code-display" style="display: none; text-align: center; padding: 1.25rem; background: var(--navy); border-radius: 8px; border: 1px dashed var(--teal);">
+              <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">Your pairing code (valid 5 min, single use)</div>
+              <div id="pairing-code-value" style="font-size: 2.25rem; font-weight: 700; letter-spacing: 0.4rem; color: var(--teal); font-family: monospace;"></div>
+              <div id="pairing-code-expiry" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;"></div>
+              <button class="btn btn-secondary btn-sm" style="margin-top: 0.75rem;" onclick="copyPairingCode()">📋 Copy Code</button>
+              <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.6rem;">Open the PhishGuard extension popup → "Connect Account" → paste this code</p>
+            </div>
+            <button class="btn btn-primary" id="generate-pairing-btn" style="width: 100%; margin-top: 0.75rem;">Generate Pairing Code</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const supabaseClient = await getSupabaseClient();
+      window.supabase = supabaseClient;
+
+      const user = await requireAuth();
+      if (!user) return;
+      document.getElementById('user-email-top').textContent = user.email;
+
+      const loading = document.getElementById('prefs-loading');
+      const content = document.getElementById('prefs-content');
+      const alertEl = document.getElementById('prefs-alert');
+      const successEl = document.getElementById('prefs-success');
+
+      try {
+        const prefs = await getPreferences();
+        if (prefs) {
+          document.getElementById('pref-password-lock').checked = prefs.password_field_lock !== false;
+          document.getElementById('pref-hover-prefetch').checked = prefs.hover_prefetch !== false;
+          document.getElementById('pref-suspicious-warning').checked = prefs.suspicious_page_warning !== false;
+          document.getElementById('pref-unknown-behavior').value = prefs.unknown_page_behavior || 'warn';
+        }
+        loading.style.display = 'none';
+        content.style.display = 'block';
+      } catch (err) {
+        loading.style.display = 'none';
+        alertEl.textContent = err.message;
+        alertEl.style.display = 'block';
+      }
+
+      document.getElementById('prefs-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('prefs-save-btn');
+        const currentUser = await getCurrentUser();
+
+        const prefsData = {
+          user_id: currentUser.id,
+          password_field_lock: document.getElementById('pref-password-lock').checked,
+          hover_prefetch: document.getElementById('pref-hover-prefetch').checked,
+          suspicious_page_warning: document.getElementById('pref-suspicious-warning').checked,
+          unknown_page_behavior: document.getElementById('pref-unknown-behavior').value,
+          authoritative_source: 'backend',
+        };
+
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+        alertEl.style.display = 'none';
+        successEl.style.display = 'none';
+
+        try {
+          await savePreferences(prefsData);
+          successEl.textContent = 'Preferences saved successfully.';
+          successEl.style.display = 'block';
+        } catch (err) {
+          alertEl.textContent = err.message;
+          alertEl.style.display = 'block';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Save Preferences';
+        }
+      });
+
+      // ---- Extension pairing code ----
+      window.copyPairingCode = function () {
+        const code = document.getElementById('pairing-code-value').textContent;
+        navigator.clipboard.writeText(code).then(() => {
+          const btn = document.querySelector('#pairing-code-display button');
+          btn.textContent = '✅ Copied!';
+          setTimeout(() => { btn.textContent = '📋 Copy Code'; }, 2000);
+        });
+      };
+
+      document.getElementById('generate-pairing-btn').addEventListener('click', async () => {
+        const btn = document.getElementById('generate-pairing-btn');
+        const alertEl = document.getElementById('pairing-alert');
+        const display = document.getElementById('pairing-code-display');
+        alertEl.style.display = 'none';
+        btn.disabled = true;
+        btn.textContent = 'Generating...';
+        try {
+          const res = await apiRequest('/api/v1/extension/pairing-code', { method: 'POST', body: '{}' });
+          document.getElementById('pairing-code-value').textContent = res.code;
+          document.getElementById('pairing-code-expiry').textContent = 'Expires in ' + Math.floor(res.expires_in / 60) + ' minutes';
+          display.style.display = 'block';
+        } catch (err) {
+          alertEl.textContent = err.message;
+          alertEl.style.display = 'block';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Generate Pairing Code';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

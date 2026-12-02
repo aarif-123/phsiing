@@ -1,0 +1,1488 @@
+# **PhishGuard AI – Software Requirements Specification (SRS)**
+
+**Version:** 1.1\
+**Date:** 2 December 2026\
+**Project Type:** College Project\
+**Project Title:** AI/ML-Based Real-Time Phishing Detection and Prevention System\
+**Architecture:** Four-Layer Hybrid Detection System\
+**Client Application:** Chrome Extension (Manifest V3)\
+**User Interfaces:** User Portal and Admin Portal
+
+# **1. Introduction**
+
+## **1.1 Purpose**
+
+This document defines the software requirements for PhishGuard AI, an AI/ML-based phishing detection and prevention system.
+
+The system aims to identify potentially malicious URLs and phishing websites, warn users before they interact with dangerous pages, and provide an administrative interface to review detected threats and user-submitted reports.
+
+This document is intended for:
+
+- Developers implementing the system.
+- Team members responsible for frontend, backend, ML and browser extension development.
+- Testers validating system behaviour.
+- AI coding agents assisting with implementation.
+
+## **1.2 Project Overview**
+
+PhishGuard AI combines machine-learning-based detection, rule-based checks and deeper analysis to classify potentially dangerous websites.
+
+The system consists of four major components:
+
+1. **Chrome Extension:** Monitors website navigation and protects users through warnings, password-field locking and quarantine screens.
+2. **Detection Backend:** Receives URLs and performs multi-layer phishing analysis.
+3. **User Portal:** Allows users to view scan history, understand detection results and report incorrect classifications.
+4. **Admin Portal:** Allows administrators to monitor threats, review reports and manage URL allow/block lists.
+
+## **1.3 Objectives**
+
+The primary objectives are:
+
+- Detect phishing and suspicious URLs.
+- Provide quick URL assessment before users interact with potentially harmful websites.
+- Prevent users from casually proceeding to confirmed phishing websites.
+- Explain detection decisions using understandable evidence.
+- Maintain scan history for registered users.
+- Allow users to report incorrect detection results.
+- Allow administrators to review reports and manage URL policies.
+- Provide basic monitoring of system health and detection activity.
+
+## **1.4 Scope**
+
+### **Included**
+
+- Chrome Extension using Manifest V3.
+- Four-layer backend detection pipeline.
+- URL and webpage-related phishing analysis.
+- SAFE, SUSPICIOUS and PHISHING verdicts.
+- User registration and authentication.
+- User dashboard and scan history.
+- User-submitted detection reports.
+- Admin dashboard and threat feed.
+- Admin report review.
+- URL allowlist and blocklist management.
+- Basic audit logs and system health information.
+
+### **Out of Scope**
+
+The following are not required for the college-project MVP:
+
+- Operating-system-level protection.
+- DNS-level or network-proxy blocking.
+- Email gateway integration.
+- Enterprise SIEM integration.
+- Paid commercial threat-intelligence feeds.
+- Mobile browser extensions.
+- Complex multi-tenant enterprise access control.
+- Automated law-enforcement reporting.
+- Guaranteed prevention of all malicious JavaScript execution.
+
+# **2. User Roles**
+
+The system supports two primary roles.
+
+## **2.1 User**
+
+A normal registered user can:
+
+- Use the Chrome Extension.
+- View website scan results.
+- View personal scan history.
+- Open detailed scan information.
+- Report incorrect detection results.
+- View submitted reports and their status.
+- Manage basic account preferences.
+
+## **2.2 Administrator**
+
+An administrator can:
+
+- View system-wide statistics.
+- Monitor detected phishing and suspicious URLs.
+- Review user-submitted reports.
+- Mark reports as accepted, rejected or requiring further review.
+- Add URLs or domains to the allowlist or blocklist.
+- View registered users.
+- View basic system health.
+- Review administrative activity logs.
+
+**Important:** An administrator's decision on a user report must not silently overwrite the original detection verdict. The original model result and the administrative review decision must remain separate.
+
+# **3. Chrome Extension Requirements**
+
+## **3.1 General Description**
+
+The Chrome Extension is the primary user-facing protection component.
+
+It communicates with the backend to assess URLs and applies the appropriate protection behaviour based on the returned verdict.
+
+The extension must use Chrome Manifest V3.
+
+## **3.2 Navigation Monitoring**
+
+**FR-EXT-01: Website Navigation Detection**
+
+The extension shall detect when the user navigates to a new website.
+
+**FR-EXT-02: URL Submission**
+
+The extension shall submit the destination URL to the backend for phishing analysis.
+
+**FR-EXT-03: Navigation State**
+
+The extension shall maintain a basic state for each scanned tab:
+
+- PENDING
+- SAFE
+- SUSPICIOUS
+- PHISHING
+- UNKNOWN
+
+**FR-EXT-04: Duplicate Scan Prevention**
+
+The extension should avoid creating unnecessary duplicate scans when the same URL is checked during hover prefetch and actual navigation.
+
+The system should distinguish between:
+
+- Prefetch scan.
+- Actual navigation scan.
+
+## **3.3 Password Field Protection**
+
+**FR-EXT-05: Pending Verification Protection**
+
+When a webpage contains password fields and its security assessment is still pending, the extension should temporarily disable those fields.
+
+**FR-EXT-06: Safe Verdict**
+
+When the backend returns SAFE, the extension may restore password-field interaction.
+
+**FR-EXT-07: Suspicious Verdict**
+
+When the backend returns SUSPICIOUS, the extension shall display a warning and keep the password-field protection active until the user makes an appropriate decision.
+
+**FR-EXT-08: Phishing Verdict**
+
+When the backend returns PHISHING, the extension shall prevent normal interaction with the page through its quarantine mechanism.
+
+**FR-EXT-09: Dynamic Password Fields**
+
+The extension should detect password fields added dynamically after the initial page load using a MutationObserver.
+
+**Limitation:** Password-field locking is an additional safety measure, not a complete guarantee. A malicious page may attempt to collect credentials through other mechanisms.
+
+## **3.4 Hover-Based URL Prefetch**
+
+**FR-EXT-10: Link Detection**
+
+The extension should identify links that the user is likely to visit.
+
+**FR-EXT-11: Prefetch**
+
+When the user hovers over a link, the extension may request a preliminary URL assessment.
+
+**FR-EXT-12: Cache**
+
+The extension should temporarily cache the prefetch result to reduce repeated backend requests.
+
+**FR-EXT-13: Cache Expiry**
+
+Cached results must expire after a configurable or fixed period.
+
+A stale SAFE result must not be treated as permanently valid.
+
+**FR-EXT-14: Navigation Reuse**
+
+When the user clicks a link that already has a valid cached result, the extension may reuse that result while still applying appropriate navigation-time verification.
+
+## **3.5 Verdict Handling**
+
+The backend returns one of three primary verdicts:
+
+| Verdict    | Extension Behaviour         |
+| ---------- | --------------------------- |
+| SAFE       | Allow normal browsing       |
+| SUSPICIOUS | Display a warning           |
+| PHISHING   | Display a quarantine screen |
+
+If the backend is unavailable or returns an invalid response, the extension must use UNKNOWN.
+
+**FR-EXT-15: Fail-Safe Handling**
+
+Backend errors, timeouts and invalid responses must never be interpreted as SAFE.
+
+## **3.6 Quarantine Screen**
+
+**FR-EXT-16: Phishing Quarantine**
+
+When a URL is classified as PHISHING, the extension shall display a full-screen warning interface.
+
+The interface should contain:
+
+- A clear phishing warning.
+- The detected website URL, displayed safely as text.
+- A short explanation of why the website was blocked.
+- Available detection evidence.
+- A Return to Safety action.
+
+**FR-EXT-17: Return to Safety**
+
+The user shall be able to leave the suspicious website and return to a safer page, such as the previous page or a configured safe destination.
+
+**FR-EXT-18: Proceed Option**
+
+For the MVP, do not provide a casual bypass button for PHISHING verdicts.
+
+If a bypass is later introduced, it must require an explicit confirmation and must be recorded as a user action.
+
+## **3.7 Browser Badge**
+
+**FR-EXT-19: Badge Status**
+
+The extension shall display a status badge based on the current tab's latest assessment.
+
+Suggested statuses:
+
+- SAFE: Green.
+- SUSPICIOUS: Yellow.
+- PHISHING: Red.
+- UNKNOWN/PENDING: Neutral.
+
+The badge must not display a stale result from a different tab or URL.
+
+## **3.8 Extension Settings**
+
+The extension should provide basic settings:
+
+- Enable or disable protection.
+- Enable or disable hover prefetch.
+- View connection status.
+- Sign in or pair the extension with a user account.
+- Open the user dashboard.
+
+## **3.9 Authentication**
+
+The extension must communicate with the backend using an authenticated mechanism.
+
+For the MVP, a simple pairing flow can be used:
+
+1. User signs in to the web portal.
+2. User generates or receives a pairing code.
+3. User enters the code in the extension.
+4. Backend verifies the code.
+5. Extension receives a scoped authentication token.
+
+Authentication tokens must not be exposed to webpage JavaScript or stored in the page's DOM.
+
+## **3.10 SPA Navigation**
+
+The extension should account for single-page applications where the URL changes without a full page reload.
+
+It should monitor relevant browser navigation events, including history-state changes where supported.
+
+# **4. User Portal Requirements**
+
+## **4.1 General Description**
+
+The User Portal provides a central place for users to understand their protection activity.
+
+It should be simple, responsive and easy to navigate.
+
+## **4.2 Authentication**
+
+**FR-USER-01: Registration**
+
+Users shall be able to create an account using the required registration details.
+
+**FR-USER-02: Login**
+
+Users shall be able to log in using valid credentials.
+
+**FR-USER-03: Logout**
+
+Users shall be able to securely log out.
+
+**FR-USER-04: Protected Routes**
+
+Unauthenticated users must not access protected dashboard pages.
+
+## **4.3 User Dashboard**
+
+The dashboard should display:
+
+- Total URLs scanned by the user.
+- Number of SAFE detections.
+- Number of SUSPICIOUS detections.
+- Number of PHISHING detections.
+- Number of reports submitted.
+- Recent scan activity.
+
+Statistics must be based on actual stored data, not hardcoded sample values.
+
+## **4.4 Scan History**
+
+**FR-USER-05: Scan History**
+
+Users shall be able to view their previous scans.
+
+Each record should display:
+
+- URL or domain.
+- Detection verdict.
+- Scan date and time.
+- Risk score, if available.
+- Scan source, such as extension or portal.
+
+**FR-USER-06: Search and Filter**
+
+Users should be able to filter scan history by:
+
+- Verdict.
+- Date.
+- Domain or URL.
+
+**FR-USER-07: Scan Details**
+
+Users shall be able to open a scan record and view its detailed information.
+
+The detail page should include:
+
+- Original URL.
+- Final verdict.
+- Risk score, if available.
+- Detection evidence.
+- Relevant detection-layer results.
+- Scan timestamp.
+
+## **4.5 Report Incorrect Detection**
+
+**FR-USER-08: Submit Report**
+
+Users shall be able to report a scan if they believe its classification is incorrect.
+
+A report should include:
+
+- Associated scan ID.
+- Report reason.
+- Optional description.
+- Submission timestamp.
+
+**FR-USER-09: Duplicate Report Prevention**
+
+A user should not be able to create multiple active reports for the same scan.
+
+A unique constraint on `(user_id, scan_id)` should be used.
+
+**FR-USER-10: Report Status**
+
+Users shall be able to view the status of their submitted reports.
+
+Suggested statuses:
+
+- PENDING
+- UNDER_REVIEW
+- ACCEPTED
+- REJECTED
+
+## **4.6 My Reports**
+
+The My Reports page should display:
+
+- Reported URL.
+- Original detection verdict.
+- Report reason.
+- Submission date.
+- Current review status.
+- Admin review response, if available.
+
+## **4.7 User Preferences**
+
+Users should be able to manage basic preferences, such as:
+
+- Protection enabled or disabled.
+- Notification preferences.
+- Basic account information.
+
+## **4.8 Account Management**
+
+Users should be able to view their profile and log out.
+
+Account deletion or data export may be included as an optional enhancement if time permits.
+
+# **5. Admin Portal Requirements**
+
+## **5.1 General Description**
+
+The Admin Portal provides basic system monitoring and administrative control.
+
+It should focus on the tasks required to operate and review the college-project system. It does not need to behave like a full enterprise security operations platform.
+
+## **5.2 Admin Authentication**
+
+**FR-ADMIN-01: Admin Login**
+
+Only authenticated administrators shall be able to access the Admin Portal.
+
+**FR-ADMIN-02: Role Validation**
+
+The backend must validate the administrator's role.
+
+Hiding admin pages in the frontend is not sufficient authorization.
+
+## **5.3 Admin Dashboard**
+
+The dashboard should display:
+
+- Total scans.
+- SAFE detections.
+- SUSPICIOUS detections.
+- PHISHING detections.
+- Pending reports.
+- Recently detected phishing URLs.
+- Basic backend and detection-service status.
+
+All statistics should be calculated from actual backend data.
+
+## **5.4 Threat Feed**
+
+**FR-ADMIN-03: Threat Feed**
+
+The admin shall be able to view recent SUSPICIOUS and PHISHING detections.
+
+Each entry should include:
+
+- URL or domain.
+- Detection verdict.
+- Risk score, if available.
+- Detection timestamp.
+- Detection source.
+- Available evidence.
+
+The Threat Feed represents threats detected by this application. It is not an external commercial threat-intelligence feed.
+
+**FR-ADMIN-04: Threat Details**
+
+The admin shall be able to open a detection record and view its available analysis details.
+
+## **5.5 Report Review**
+
+**FR-ADMIN-05: View Reports**
+
+The admin shall be able to view user-submitted reports.
+
+**FR-ADMIN-06: Filter Reports**
+
+Reports should be filterable by status and submission date.
+
+**FR-ADMIN-07: Review Report**
+
+The admin shall be able to open a report and inspect:
+
+- Reported URL.
+- Original scan result.
+- User's reason.
+- Detection evidence.
+- Previous review activity, if any.
+
+**FR-ADMIN-08: Update Report Status**
+
+The admin shall be able to mark a report as:
+
+- UNDER_REVIEW
+- ACCEPTED
+- REJECTED
+
+**FR-ADMIN-09: Review Notes**
+
+The admin should be able to add a short review note explaining the decision.
+
+**FR-ADMIN-10: Preserve Original Verdict**
+
+Changing the report status must not automatically change the original scan verdict.
+
+If the admin decides that a URL should be treated differently in the future, the admin must use the appropriate allowlist or blocklist action.
+
+## **5.6 Allowlist and Blocklist**
+
+**FR-ADMIN-11: Add URL or Domain Rule**
+
+The admin shall be able to add a URL or domain to the allowlist or blocklist.
+
+**FR-ADMIN-12: View Rules**
+
+The admin shall be able to view existing rules.
+
+**FR-ADMIN-13: Remove Rule**
+
+The admin shall be able to remove an existing rule.
+
+**FR-ADMIN-14: Rule Details**
+
+Each rule should store:
+
+- URL or domain.
+- Rule type: ALLOW or BLOCK.
+- Reason.
+- Created by.
+- Creation date.
+- Active/inactive status.
+
+**FR-ADMIN-15: Rule Precedence**
+
+For the MVP, use a simple policy:
+
+1. If an active matching BLOCK rule exists, return PHISHING/BLOCK.
+2. Otherwise, if an active matching ALLOW rule exists, return SAFE/ALLOW.
+3. If no matching rule exists, run the normal detection pipeline.
+
+This precedence should be documented and tested.
+
+## **5.7 User Management**
+
+**FR-ADMIN-16: View Users**
+
+The admin shall be able to view registered users.
+
+The list should display basic information:
+
+- User identifier.
+- Email or username.
+- Registration date.
+- Account status.
+
+Do not expose passwords, authentication tokens or other secrets.
+
+## **5.8 System Health**
+
+**FR-ADMIN-17: Backend Status**
+
+The admin shall be able to view whether the backend is reachable.
+
+**FR-ADMIN-18: Detection Service Status**
+
+The admin should be able to view the availability of the detection components.
+
+**FR-ADMIN-19: Basic Error Information**
+
+The system should display basic service errors and recent failures without exposing secrets or sensitive internal information.
+
+## **5.9 Audit Logs**
+
+**FR-ADMIN-20: Admin Activity Logging**
+
+The system shall record important administrative actions, including:
+
+- Adding a block rule.
+- Adding an allow rule.
+- Removing a rule.
+- Reviewing a report.
+- Changing a report status.
+
+Each record should include the administrator, action, affected record and timestamp.
+
+# **6. Backend Requirements**
+
+## **6.1 General Responsibilities**
+
+The backend is responsible for:
+
+- Receiving URL scan requests.
+- Validating and normalizing URLs.
+- Applying allowlist/blocklist rules.
+- Running the four-layer detection pipeline.
+- Returning a structured detection result.
+- Saving scan records.
+- Managing user authentication.
+- Managing user reports.
+- Supporting admin operations.
+- Providing dashboard statistics.
+- Recording administrative actions.
+
+## **6.2 Detection Pipeline Integration**
+
+The backend shall integrate the existing four-layer hybrid detection architecture.
+
+The layers should work together to balance fast initial screening with deeper analysis.
+
+The high-level flow is:
+
+```
+URL Scan Request
+       |
+       v
+Input Validation
+       |
+       v
+URL Normalization
+       |
+       v
+Allowlist / Blocklist Check
+       |
+       v
+Layer 1: Initial URL and Rule Checks
+       |
+       v
+Layer 2: Fast ML Gatekeeper
+       |
+       v
+Layer 3: Deeper Analysis
+       |
+       v
+Layer 4: Final Decision / Agentic Analysis
+       |
+       v
+Final Verdict
+       |
+       v
+Save Scan Result
+       |
+       v
+Return API Response
+```
+
+The exact responsibility of each layer should match the existing implementation. The backend should not introduce a second, conflicting detection pipeline.
+
+## **6.3 Detection Verdicts**
+
+The system shall use three primary detection verdicts:
+
+| Verdict    | Meaning                                          |
+| ---------- | ------------------------------------------------ |
+| SAFE       | No significant phishing indicators were detected |
+| SUSPICIOUS | Some indicators suggest potential risk           |
+| PHISHING   | Strong evidence indicates a phishing threat      |
+
+The system may also use an internal processing state:
+
+- PENDING
+- FAILED
+- UNKNOWN
+
+These processing states must not be confused with the three detection verdicts.
+
+## **6.4 Scan Result Structure**
+
+Each completed scan should store:
+
+- Scan ID.
+- User ID, when authenticated.
+- Original URL or privacy-safe representation.
+- Normalized URL.
+- Final verdict.
+- Risk score, if available.
+- Detection evidence.
+- Layer results, where available.
+- Scan source.
+- Timestamp.
+- Processing duration, if measured.
+
+## **6.5 URL Validation and Normalization**
+
+The backend shall validate incoming URLs before processing.
+
+It should:
+
+- Accept supported HTTP and HTTPS URLs.
+- Reject malformed URLs.
+- Handle missing or invalid schemes consistently.
+- Normalize hostnames and domains consistently.
+- Avoid changing path case because URL paths may be case-sensitive.
+- Avoid blindly removing query parameters or fragments.
+- Handle internationalized domain names consistently.
+- Avoid treating different URLs as identical unless the normalization rules justify it.
+
+Sensitive query parameter values should be redacted before they are logged, stored or transmitted to external analysis services.
+
+## **6.6 Scan Deduplication**
+
+The backend should avoid unnecessary repeated processing.
+
+For the MVP:
+
+- Use a short-lived cache for repeated URL requests where appropriate.
+- Distinguish prefetch scans from actual navigation scans.
+- Do not create duplicate page-scan records merely because the extension checks the same URL multiple times.
+- Keep scan history understandable and consistent.
+
+## **6.7 API Error Handling**
+
+The backend shall return appropriate error responses for:
+
+- Invalid input.
+- Missing authentication.
+- Insufficient permissions.
+- Scan timeout.
+- Detection-service failure.
+- Internal server errors.
+
+A failed scan must not be stored or returned as SAFE.
+
+The extension should receive an UNKNOWN or failure state when a valid detection result cannot be produced.
+
+## **6.8 API Response Consistency**
+
+All scan endpoints should return a consistent response format.
+
+An example response:
+
+```
+{
+  "scan_id": "scan_123",
+  "verdict": "PHISHING",
+  "risk_score": 92,
+  "message": "Potential phishing website detected",
+  "evidence": [
+    "Suspicious URL structure",
+    "Brand impersonation indicators"
+  ],
+  "timestamp": "2026-12-02T12:00:00Z"
+}
+```
+
+This is an illustrative response. Actual fields must match the implemented backend.
+
+# **7. Database Requirements**
+
+## **7.1 General**
+
+The database shall store user accounts, scan records, reports, administrative rules and audit logs.
+
+The schema should remain simple and relational where practical.
+
+## **7.2 Logical Data Model**
+
+The following entities are required.
+
+### **7.2.1 Users**
+
+| Field         | Description                |
+| ------------- | -------------------------- |
+| id            | Unique user ID             |
+| name          | User's name                |
+| email         | Unique email address       |
+| password_hash | Secure password hash       |
+| role          | USER or ADMIN              |
+| status        | ACTIVE or DISABLED         |
+| created_at    | Account creation timestamp |
+| updated_at    | Last update timestamp      |
+
+Passwords must never be stored in plaintext.
+
+### **7.2.2 Scans**
+
+| Field          | Description                                                |
+| -------------- | ---------------------------------------------------------- |
+| id             | Unique scan ID                                             |
+| user_id        | Associated user, nullable for anonymous scans if supported |
+| original_url   | Original URL or privacy-safe representation                |
+| normalized_url | Normalized URL                                             |
+| verdict        | SAFE, SUSPICIOUS or PHISHING                               |
+| risk_score     | Numeric score, if available                                |
+| evidence       | Detection evidence                                         |
+| source         | EXTENSION or PORTAL                                        |
+| status         | Scan processing status                                     |
+| created_at     | Scan timestamp                                             |
+
+### **7.2.3 Reports**
+
+| Field       | Description                                 |
+| ----------- | ------------------------------------------- |
+| id          | Unique report ID                            |
+| user_id     | User who submitted the report               |
+| scan_id     | Associated scan                             |
+| reason      | Reason for reporting                        |
+| description | Optional explanation                        |
+| status      | PENDING, UNDER_REVIEW, ACCEPTED or REJECTED |
+| admin_note  | Optional administrative note                |
+| reviewed_by | Admin ID, if reviewed                       |
+| created_at  | Submission timestamp                        |
+| reviewed_at | Review timestamp                            |
+
+A unique constraint should prevent the same user from submitting multiple reports for the same scan.
+
+### **7.2.4 URL Rules**
+
+| Field      | Description                |
+| ---------- | -------------------------- |
+| id         | Unique rule ID             |
+| value      | URL or domain              |
+| rule_type  | ALLOW or BLOCK             |
+| reason     | Explanation for the rule   |
+| is_active  | Whether the rule is active |
+| created_by | Admin ID                   |
+| created_at | Creation timestamp         |
+| updated_at | Last update timestamp      |
+
+### **7.2.5 Audit Logs**
+
+| Field       | Description                            |
+| ----------- | -------------------------------------- |
+| id          | Unique log ID                          |
+| admin_id    | Administrator who performed the action |
+| action      | Action performed                       |
+| entity_type | Type of affected record                |
+| entity_id   | ID of affected record                  |
+| details     | Short action description               |
+| created_at  | Timestamp                              |
+
+## **7.3 Relationships**
+
+The basic relationships are:
+
+- One user can have many scans.
+- One scan can have multiple user reports from different users.
+- One user can submit many reports.
+- One administrator can review many reports.
+- One administrator can create many URL rules.
+- One administrator can generate many audit log entries.
+
+# **8. API Requirements**
+
+The following are logical API requirements. Exact endpoint paths should follow the existing backend structure rather than forcing an unnecessary rewrite.
+
+## **8.1 Authentication APIs**
+
+| Operation      | Purpose                                                 |
+| -------------- | ------------------------------------------------------- |
+| Register       | Create a user account                                   |
+| Login          | Authenticate a user                                     |
+| Logout         | End the session or invalidate the token where supported |
+| Get Profile    | Return the current user's profile                       |
+| Pair Extension | Connect the extension to the user's account             |
+
+## **8.2 Scan APIs**
+
+| Operation           | Purpose                                        |
+| ------------------- | ---------------------------------------------- |
+| Scan URL            | Submit a URL for detection                     |
+| Get Scan            | Retrieve scan details                          |
+| Get Scan History    | Retrieve the authenticated user's scan history |
+| Get Scan Statistics | Retrieve user dashboard statistics             |
+
+## **8.3 Report APIs**
+
+| Operation      | Purpose                              |
+| -------------- | ------------------------------------ |
+| Submit Report  | Submit an incorrect-detection report |
+| Get My Reports | Retrieve the current user's reports  |
+| Get Report     | Retrieve a report's details          |
+
+## **8.4 Admin APIs**
+
+| Operation            | Purpose                                            |
+| -------------------- | -------------------------------------------------- |
+| Get Admin Statistics | Retrieve system-wide statistics                    |
+| Get Threat Feed      | Retrieve recent suspicious and phishing detections |
+| Get All Reports      | Retrieve user-submitted reports                    |
+| Review Report        | Update report status and review note               |
+| Get URL Rules        | Retrieve allowlist/blocklist rules                 |
+| Create URL Rule      | Add an allow or block rule                         |
+| Update URL Rule      | Modify an existing rule                            |
+| Delete URL Rule      | Remove a rule                                      |
+| Get Users            | Retrieve registered users                          |
+| Get System Health    | Retrieve basic service status                      |
+| Get Audit Logs       | Retrieve administrative activity                   |
+
+## **8.5 API Authorization**
+
+- Public endpoints should expose only information intended for public access.
+- User endpoints must require authentication.
+- Users must only access their own private scan history and reports.
+- Admin endpoints must require an ADMIN role.
+- Backend authorization must be enforced independently of frontend routing.
+
+# **9. Security and Privacy Requirements**
+
+## **9.1 Authentication Security**
+
+- Passwords must be securely hashed.
+- Authentication tokens must be validated by the backend.
+- Tokens must have appropriate expiry.
+- Admin authorization must be checked on the server.
+- Authentication secrets must not be hardcoded.
+
+## **9.2 URL and Evidence Safety**
+
+URLs and detection evidence are untrusted input.
+
+The system must:
+
+- Render URLs as text rather than automatically creating clickable links.
+- Escape untrusted text before displaying it.
+- Avoid injecting untrusted HTML into the portal or extension.
+- Avoid executing scripts or HTML received from a scanned website.
+- Avoid exposing sensitive query parameters in logs.
+
+## **9.3 Extension Security**
+
+- Keep extension permissions limited to what is required.
+- Do not expose authentication tokens to webpage scripts.
+- Validate messages exchanged between extension components.
+- Validate backend responses before acting on them.
+- Avoid relying on webpage-controlled state for security decisions.
+
+## **9.4 Admin Security**
+
+- Protect all admin APIs with role checks.
+- Record important administrative actions.
+- Do not expose password hashes or tokens in admin pages.
+- Require confirmation before deleting or changing important URL rules.
+
+## **9.5 Data Privacy**
+
+- Store only information required for the system's functionality.
+- Avoid collecting credentials, passwords or form contents.
+- Redact sensitive URL query values where possible.
+- Restrict access to personal scan history and reports.
+
+# **10. Reliability and Performance Requirements**
+
+## **10.1 Performance Targets**
+
+The project should target the following performance objectives:
+
+| Component                 | Target                                                        |
+| ------------------------- | ------------------------------------------------------------- |
+| Fast-gate triage          | Under 50 ms, where achievable in the defined test environment |
+| Deeper detection pipeline | Under 1.5 seconds as a target, not a guarantee                |
+| User dashboard            | Load within 2 seconds under normal test conditions            |
+| Scan history              | Return paginated results                                      |
+| Extension response        | Handle backend timeout and failure gracefully                 |
+
+Performance must be measured under a documented test environment.
+
+The project must not claim that all end-to-end scans always complete within these targets.
+
+## **10.2 Reliability**
+
+- Backend failures must not produce false SAFE verdicts.
+- The extension must handle unavailable backend services.
+- Repeated scan requests should not create unnecessary duplicate records.
+- The user portal must show meaningful error messages.
+- Admin actions should not silently fail.
+- Database changes should use safe, reversible migrations where practical.
+
+## **10.3 Data Retention**
+
+The MVP may use simple documented retention defaults:
+
+| Record Type                | Suggested Retention |
+| -------------------------- | ------------------- |
+| SAFE scans                 | 30 days             |
+| SUSPICIOUS scans           | 90 days             |
+| PHISHING scans             | 365 days            |
+| Reports and review records | 365 days            |
+| Admin audit logs           | 365 days            |
+
+These are proposed defaults, not a claim that automatic deletion is already implemented. If automatic cleanup is not built, document the retention policy without claiming automated enforcement.
+
+# **11. User Interface Requirements**
+
+## **11.1 General Design**
+
+The interface should be:
+
+- Clean and easy to understand.
+- Responsive across desktop and tablet screens.
+- Consistent across user and admin portals.
+- Focused on security status and useful information.
+- Accessible with readable text and clear contrast.
+
+## **11.2 User Portal Pages**
+
+The User Portal should contain:
+
+1. Login.
+2. Registration.
+3. Dashboard.
+4. Scan History.
+5. Scan Details.
+6. My Reports.
+7. Report Details.
+8. Profile and Settings.
+
+## **11.3 Admin Portal Pages**
+
+The Admin Portal should contain:
+
+1. Admin Login.
+2. Admin Dashboard.
+3. Threat Feed.
+4. Threat Details.
+5. Report Management.
+6. Report Review Details.
+7. Allowlist and Blocklist.
+8. User Management.
+9. System Health.
+10. Audit Logs.
+
+## **11.4 User Experience**
+
+- Use clear labels for SAFE, SUSPICIOUS and PHISHING.
+- Do not communicate certainty beyond what the detection system supports.
+- Show useful explanations rather than only risk scores.
+- Provide loading, empty and error states.
+- Ask for confirmation before destructive actions.
+- Avoid unnecessary animations and complex visual effects.
+
+# **12. Functional Acceptance Criteria**
+
+The system will be considered functionally acceptable when the following scenarios work correctly.
+
+## **12.1 Chrome Extension Tests**
+
+| ID        | Test Scenario                                      | Expected Result                              |
+| --------- | -------------------------------------------------- | -------------------------------------------- |
+| TC-EXT-01 | User opens a SAFE website                          | Website loads normally                       |
+| TC-EXT-02 | User opens a SUSPICIOUS website                    | Warning is displayed                         |
+| TC-EXT-03 | User opens a PHISHING website                      | Quarantine screen is displayed               |
+| TC-EXT-04 | Backend is unavailable                             | Extension displays UNKNOWN or an error state |
+| TC-EXT-05 | Password field appears during pending verification | Password field is temporarily disabled       |
+| TC-EXT-06 | Password field is added dynamically                | Extension detects it                         |
+| TC-EXT-07 | User hovers over a link                            | Prefetch request is triggered when enabled   |
+| TC-EXT-08 | User visits a previously prefetched URL            | Valid cached result may be reused            |
+| TC-EXT-09 | User navigates between tabs                        | Each tab displays its own correct status     |
+| TC-EXT-10 | User navigates inside an SPA                       | Relevant URL changes are detected            |
+
+## **12.2 User Portal Tests**
+
+| ID         | Test Scenario                       | Expected Result                         |
+| ---------- | ----------------------------------- | --------------------------------------- |
+| TC-USER-01 | User registers                      | Account is created                      |
+| TC-USER-02 | User logs in                        | User reaches dashboard                  |
+| TC-USER-03 | User enters incorrect credentials   | Login is rejected                       |
+| TC-USER-04 | User opens scan history             | Only their own records are displayed    |
+| TC-USER-05 | User opens scan details             | Correct detection evidence is displayed |
+| TC-USER-06 | User reports an incorrect detection | Report is created                       |
+| TC-USER-07 | User submits the same report again  | Duplicate is prevented                  |
+| TC-USER-08 | User opens My Reports               | Their report statuses are displayed     |
+| TC-USER-09 | User attempts to access admin pages | Access is denied                        |
+
+## **12.3 Admin Portal Tests**
+
+| ID          | Test Scenario                      | Expected Result                               |
+| ----------- | ---------------------------------- | --------------------------------------------- |
+| TC-ADMIN-01 | Admin logs in                      | Admin dashboard opens                         |
+| TC-ADMIN-02 | Normal user accesses admin API     | Request is rejected                           |
+| TC-ADMIN-03 | Admin opens Threat Feed            | Recent suspicious and phishing records appear |
+| TC-ADMIN-04 | Admin opens a report               | Report details are displayed                  |
+| TC-ADMIN-05 | Admin accepts a report             | Report status becomes ACCEPTED                |
+| TC-ADMIN-06 | Admin rejects a report             | Report status becomes REJECTED                |
+| TC-ADMIN-07 | Admin adds a BLOCK rule            | Rule is saved                                 |
+| TC-ADMIN-08 | Admin adds an ALLOW rule           | Rule is saved                                 |
+| TC-ADMIN-09 | Admin removes a rule               | Rule is removed or deactivated                |
+| TC-ADMIN-10 | Admin performs an important action | Audit record is created                       |
+
+## **12.4 Backend Tests**
+
+| ID       | Test Scenario                                        | Expected Result                         |
+| -------- | ---------------------------------------------------- | --------------------------------------- |
+| TC-BE-01 | Valid URL is submitted                               | Scan is processed                       |
+| TC-BE-02 | Invalid URL is submitted                             | Validation error is returned            |
+| TC-BE-03 | Detection service fails                              | Scan does not become SAFE               |
+| TC-BE-04 | User requests another user's scan                    | Access is denied                        |
+| TC-BE-05 | Matching BLOCK rule exists                           | Block policy is applied                 |
+| TC-BE-06 | Matching ALLOW rule exists and no BLOCK rule matches | Allow policy is applied                 |
+| TC-BE-07 | No policy rule matches                               | Normal detection pipeline runs          |
+| TC-BE-08 | Admin changes a report status                        | Original scan verdict remains unchanged |
+
+# **13. Implementation Plan**
+
+The project should be developed in phases. The team should complete and test one working workflow before adding more features.
+
+## **Phase 0: Repository Audit**
+
+**Objective:** Understand the existing project before making changes.
+
+Tasks:
+
+- Inspect the existing backend.
+- Inspect the detection pipeline.
+- Inspect the Chrome Extension.
+- Inspect the database schema.
+- Identify existing APIs.
+- Identify missing functionality.
+- Check how authentication currently works.
+- Prepare a gap analysis.
+
+Deliverable: Repository audit and implementation plan.
+
+## **Phase 1: Core Integration**
+
+**Objective:** Make the Chrome Extension and backend work together.
+
+Tasks:
+
+- Connect extension to the scan API.
+- Implement URL validation.
+- Integrate existing detection layers.
+- Return consistent verdicts.
+- Handle SAFE, SUSPICIOUS and PHISHING.
+- Handle backend failures.
+- Implement basic password-field protection.
+- Implement the quarantine interface.
+- Test real website navigation.
+
+Deliverable: A working end-to-end detection and prevention workflow.
+
+## **Phase 2: User Portal**
+
+**Objective:** Allow users to access their security information.
+
+Tasks:
+
+- Implement registration and login.
+- Implement user dashboard.
+- Implement scan history.
+- Implement scan details.
+- Implement incorrect-detection reporting.
+- Implement My Reports.
+- Connect the extension with user authentication.
+
+Deliverable: Working user portal connected to real backend data.
+
+## **Phase 3: Admin Portal**
+
+**Objective:** Allow administrators to monitor detections and review reports.
+
+Tasks:
+
+- Implement admin authentication.
+- Implement admin dashboard.
+- Implement Threat Feed.
+- Implement report management.
+- Implement report review.
+- Implement allowlist and blocklist management.
+- Implement basic user management.
+
+Deliverable: Working admin portal.
+
+## **Phase 4: Reliability and Security**
+
+**Objective:** Improve the reliability of the complete system.
+
+Tasks:
+
+- Add backend validation.
+- Verify role-based authorization.
+- Handle duplicate scans.
+- Handle duplicate reports.
+- Improve URL normalization.
+- Redact sensitive URL data.
+- Add audit logging.
+- Add error handling.
+- Test browser navigation edge cases.
+
+Deliverable: Reliable and tested project.
+
+## **Phase 5: Final Testing and Presentation**
+
+**Objective:** Prepare the project for demonstration and evaluation.
+
+Tasks:
+
+- Test SAFE, SUSPICIOUS and PHISHING scenarios.
+- Test extension behaviour.
+- Test user and admin workflows.
+- Test backend failure scenarios.
+- Verify database records.
+- Prepare sample phishing and legitimate URLs.
+- Prepare project documentation.
+- Prepare screenshots and demonstration video.
+
+Deliverable: Demonstrable, documented project.
+
+# **14. Prioritization**
+
+Not every feature should be implemented at the same time.
+
+The following priorities are recommended.
+
+## **P0 – Must Have**
+
+These features are necessary for the project to work.
+
+- Four-layer detection backend integration.
+- Chrome Extension navigation monitoring.
+- SAFE, SUSPICIOUS and PHISHING verdict handling.
+- Basic password-field protection.
+- Phishing quarantine screen.
+- Backend failure handling.
+- User registration and login.
+- User scan history.
+- User report submission.
+- Admin login.
+- Admin dashboard.
+- Threat Feed.
+- Admin report review.
+- Allowlist and blocklist.
+
+## **P1 – Should Have**
+
+Implement these after the core workflow is stable.
+
+- Hover-based prefetch.
+- SPA navigation handling.
+- Detailed scan evidence.
+- My Reports page.
+- Basic audit logs.
+- User preferences.
+- System health page.
+- Scan filtering and search.
+- Improved duplicate scan handling.
+
+## **P2 – Optional**
+
+These features are not required for the first working version.
+
+- Data export.
+- Account deletion interface.
+- Advanced analytics.
+- Advanced admin configuration.
+- More detailed historical charts.
+- Advanced notification settings.
+- Automated retention cleanup.
+- More sophisticated policy management.
+
+**Implementation rule:** Do not delay the working detection and prevention workflow to build optional dashboard features.
+
+# **15. Assumptions and Constraints**
+
+## **15.1 Assumptions**
+
+- Users have Google Chrome installed.
+- The extension communicates with an available backend.
+- The backend has access to the existing detection models and required services.
+- Users have internet connectivity for online scanning.
+- The administrator account is created through a controlled process.
+- The database is available when the application is running.
+
+## **15.2 Constraints**
+
+- The project is intended for a college-level implementation.
+- Development time and team resources are limited.
+- The system depends on browser extension permissions and Chrome APIs.
+- Detection accuracy depends on the quality of the models, rules and available evidence.
+- Network delays can affect scan completion time.
+- A website may execute some code before the extension can complete its assessment.
+
+## **15.3 Important Security Limitation**
+
+The Chrome Extension should be described as a browser-level phishing detection and prevention aid.
+
+It must not be advertised as providing guaranteed protection against every phishing attack.
+
+In particular:
+
+- A navigation event listener does not guarantee that malicious scripts have not already executed.
+- A closed Shadow DOM helps isolate the overlay but is not a complete security boundary.
+- `window.stop()` cannot undo JavaScript that has already executed.
+- Password-field locking cannot guarantee that every possible credential-harvesting mechanism is prevented.
+
+The project documentation and presentation should state these limitations honestly.
+
+# **16. Definition of Done**
+
+A feature is considered complete only when:
+
+1. Its frontend is connected to the actual backend.
+2. Its API behaviour is implemented.
+3. Required database changes are completed.
+4. Authentication and authorization are verified where applicable.
+5. Loading, success, empty and error states are handled.
+6. Basic test cases pass.
+7. The feature works with real application data.
+8. The implementation is documented sufficiently for another team member to understand.
+
+A visually completed page with hardcoded data is not considered a completed feature.
+
+# **17. Instructions for AI Coding Agents**
+
+The AI coding agent must follow these instructions when working on PhishGuard AI.
+
+## **17.1 Inspect Before Modifying**
+
+Before writing or modifying code:
+
+- Inspect the existing repository structure.
+- Understand the current backend and frontend architecture.
+- Inspect the Chrome Extension implementation.
+- Inspect the detection pipeline and existing models.
+- Inspect database models and migrations.
+- Identify existing API endpoints.
+- Identify working components that should be preserved.
+
+Do not assume that a feature is missing before checking the repository.
+
+## **17.2 Preserve Existing Functionality**
+
+- Do not rewrite working modules without a clear reason.
+- Do not replace the existing detection pipeline unnecessarily.
+- Do not introduce a new technology stack without justification.
+- Follow the existing coding conventions.
+- Reuse existing utilities and components where appropriate.
+- Keep implementation simple and maintainable.
+
+## **17.3 Development Principles**
+
+Follow:
+
+- KISS – Keep It Simple.
+- DRY – Avoid unnecessary duplication.
+- SOLID – Maintain reasonable separation of responsibilities.
+- YAGNI – Do not implement features that are not required.
+- Secure-by-default development practices.
+
+Avoid unnecessary microservices, message queues, distributed systems and complex enterprise infrastructure.
+
+## **17.4 Database Changes**
+
+- Use migrations for schema changes.
+- Prefer additive and reversible migrations.
+- Do not drop existing tables or columns without explicit justification and approval.
+- Preserve existing data.
+- Update example environment configuration when new variables are introduced.
+- Never commit secrets or real credentials.
+
+## **17.5 Security Requirements**
+
+- Validate user input.
+- Enforce authorization on the backend.
+- Keep authentication tokens out of webpage JavaScript.
+- Escape untrusted content before displaying it.
+- Do not execute HTML or scripts obtained from scanned websites.
+- Avoid logging passwords, tokens or sensitive query parameter values.
+- Do not interpret failed scans as SAFE.
+
+## **17.6 Testing Requirements**
+
+For every implemented feature:
+
+- Add or update relevant tests.
+- Test successful behaviour.
+- Test invalid input.
+- Test authorization failures.
+- Test backend failures.
+- Test relevant edge cases.
+
+Do not claim a feature is tested unless the tests have actually been executed.
+
+## **17.7 Reporting Requirements**
+
+After completing a development task, provide:
+
+1. Summary of changes.
+2. Files created or modified.
+3. APIs added or modified.
+4. Database changes.
+5. Tests executed and their results.
+6. Known limitations.
+7. Remaining work.
+8. Recommended next implementation step.
+
+## **17.8 Development Workflow**
+
+Follow this sequence:
+
+```
+Inspect Repository
+       |
+       v
+Identify Existing Functionality
+       |
+       v
+Prepare Gap Analysis
+       |
+       v
+Plan Small Implementation Steps
+       |
+       v
+Implement One Feature
+       |
+       v
+Run Tests
+       |
+       v
+Verify Frontend + Backend
+       |
+       v
+Document Changes
+       |
+       v
+Proceed to Next Feature
+```
+
+Do not attempt to implement every feature in one large code-generation operation.
+
+# **18. Glossary**
+
+| Term             | Meaning                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| Phishing         | An attack designed to trick users into revealing sensitive information                |
+| URL              | Uniform Resource Locator; the address of a web resource                               |
+| SAFE             | No significant phishing indicators detected                                           |
+| SUSPICIOUS       | Potentially harmful indicators detected                                               |
+| PHISHING         | Strong evidence of a phishing threat                                                  |
+| Quarantine       | A protective interface that prevents normal interaction with a detected phishing page |
+| Prefetch         | Checking a likely destination before the user navigates to it                         |
+| Manifest V3      | Chrome's modern browser extension platform                                            |
+| MutationObserver | Browser API used to detect DOM changes                                                |
+| SPA              | Single-page application                                                               |
+| Allowlist        | List of URLs or domains explicitly permitted by system policy                         |
+| Blocklist        | List of URLs or domains explicitly blocked by system policy                           |
+| Audit Log        | Record of important administrative activities                                         |
+| Risk Score       | Numeric representation of estimated risk, when supported by the detection system      |
+
+# **19. Final Project Workflow**
+
+The central workflow of PhishGuard AI is:
+
+```
+              USER VISITS WEBSITE
+                      |
+                      v
+               CHROME EXTENSION
+                      |
+                      v
+                BACKEND SCAN
+                      |
+                      v
+             FOUR-LAYER DETECTION
+                      |
+          +-----------+-----------+
+          |           |           |
+          v           v           v
+         SAFE     SUSPICIOUS   PHISHING
+          |           |           |
+          v           v           v
+       ALLOW       WARNING    QUARANTINE
+          |           |           |
+          +-----------+-----------+
+                      |
+                      v
+               SAVE SCAN RESULT
+                      |
+                      v
+                USER PORTAL
+                      |
+             REPORT INCORRECT RESULT
+                      |
+                      v
+                ADMIN PORTAL
+                      |
+                      v
+                REVIEW REPORT
+                      |
+                      v
+             ADMIN DECISION / RULE
+```
+
+The main goal is to make this complete workflow functional:
+
+**Website → Detection → Prevention → User History → User Report → Admin Review → Resolution**
+
+Every major component should contribute to this workflow rather than exist as a disconnected demonstration page.
+
+**End of Software Requirements Specification – PhishGuard AI v1.1**
+
+*This is the text version of the SRS reconstructed from the document's available project requirements and structure. The original Word file was not available for direct text extraction in this turn, so treat this as a readable text edition rather than a verified word-for-word transcription.*

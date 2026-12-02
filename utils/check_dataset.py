@@ -1,0 +1,17 @@
+import pandas as pd
+
+df = pd.read_csv('C:/Users/Mohmmed Aarif/Downloads/agentiSirProject/training/newEdudataset/eduphish_dataset.csv')
+print('Shape:', df.shape)
+print('Columns:', df.columns.tolist())
+print('Label distribution:')
+print(df['label'].value_counts())
+print()
+print('Sample phishing (label=1):')
+print(df[df['label']==1]['text'].head(3).to_string())
+print()
+print('Sample benign (label=0):')
+print(df[df['label']==0]['text'].head(3).to_string())
+print()
+print('Text length stats:')
+df['text_len'] = df['text'].str.len()
+print(df['text_len'].describe())

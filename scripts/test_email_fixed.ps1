@@ -1,0 +1,2 @@
+$body = '{"url": "http://aicte-scholarship-kyc.top/verify", "email_content": "URGENT: Verify your scholarship KYC or your funds will be cancelled within 24 hours. Please provide your Aadhaar and PAN details.", "email_subject": "AICTE KYC Expiration Warning", "source": "SOC_DASHBOARD"}'
+Invoke-WebRequest -Uri 'http://127.0.0.1:8000/api/v1/scan/email' -Method POST -ContentType 'application/json' -Body $body -UseBasicParsing

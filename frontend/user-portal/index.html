@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhishGuard AI - Login</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-helper.js"></script>
+  <script src="js/auth.js" defer></script>
+  <script src="js/api.js" defer></script>
+</head>
+<body>
+  <div class="app-container">
+    <div class="card" style="max-width: 400px; margin: 4rem auto;">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <div style="font-size: 2.5rem; color: var(--teal);">🛡️</div>
+        <h1 style="font-size: 1.5rem; margin-bottom: 0.5rem;">PhishGuard AI</h1>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Sign in to your security portal</p>
+      </div>
+
+      <div id="auth-alert" class="alert alert-error" style="display: none;"></div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="you@college.edu" required />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;" id="login-btn">Sign In</button>
+      </form>
+
+      <div style="margin-top: 1.5rem; text-align: center;">
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Don't have an account?</p>
+        <a href="register.html" class="btn btn-secondary" style="width: 100%;">Create Account</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('login-btn');
+        const alertEl = document.getElementById('auth-alert');
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        btn.disabled = true;
+        btn.textContent = 'Signing in...';
+        alertEl.style.display = 'none';
+
+        try {
+          const supabaseClient = await getSupabaseClient();
+          window.supabase = supabaseClient;
+          await login(email, password);
+
+          // Role-based redirect: ADMIN -> Admin Console, USER -> User Portal
+          btn.textContent = 'Checking role...';
+          let targetPage = 'dashboard.html';
+          try {
+            const profile = await getMyProfile();
+            if (profile && profile.role === 'ADMIN') {
+              targetPage = '../admin/admin-overview.html';
+            }
+          } catch (roleErr) {
+            // If role check fails, default to user portal
+            console.warn('Role check failed, defaulting to user portal:', roleErr);
+          }
+          window.location.href = targetPage;
+        } catch (err) {
+          alertEl.textContent = err.message;
+          alertEl.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = 'Sign In';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

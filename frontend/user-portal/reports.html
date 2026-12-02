@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhishGuard AI - My Reports</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-helper.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/api.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">🛡️</div>
+        <div>
+          <div class="brand-text-title">PhishGuard</div>
+          <div class="brand-text-sub">Browse Safe. Stay Safe.</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="nav-item">
+          <span class="nav-icon">🏠</span>
+          <span class="nav-label">Overview</span>
+        </a>
+        <a href="scans.html" class="nav-item">
+          <span class="nav-icon">📜</span>
+          <span class="nav-label">Activity History</span>
+        </a>
+        <a href="reports.html" class="nav-item active">
+          <span class="nav-icon">🚩</span>
+          <span class="nav-label">My Reports</span>
+        </a>
+        <a href="preferences.html" class="nav-item">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Protection Settings</span>
+        </a>
+        <a href="about.html" class="nav-item">
+          <span class="nav-icon">ℹ️</span>
+          <span class="nav-label">About</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <div class="status-shield">🛡️</div>
+          <div>
+            <div style="color: var(--text); font-size: 0.85rem; font-weight: 600;">Protection Active</div>
+            <div style="color: var(--text-muted); font-size: 0.72rem;">Real-time scanning enabled</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-bar">
+        <div class="welcome">
+          <h1>My Reports</h1>
+          <p>Track the review status and administrator decisions for your submitted reports</p>
+        </div>
+        <div class="top-actions">
+          <div class="user-menu">
+            <span id="user-email-top" class="user-email"></span>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="content">
+        <div id="reports-alert" class="alert alert-error" style="display: none;"></div>
+        <div id="reports-loading" class="loading">
+          <div class="loading-spinner"></div>
+          <p>Loading your reports...</p>
+        </div>
+
+        <div id="reports-content" style="display: none;">
+          <div class="card">
+            <div class="table-container">
+              <table id="reports-table">
+                <thead>
+                  <tr>
+                    <th>Report ID</th>
+                    <th>Scan ID</th>
+                    <th>Domain</th>
+                    <th>Submitted</th>
+                    <th>Status</th>
+                    <th>Admin Explanation</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-table-body"></tbody>
+              </table>
+            </div>
+            <div id="reports-empty" class="empty-state" style="display: none;">
+              <p>No reports submitted yet.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function escapeHtml(str) {
+      if (!str) return '';
+      const div = document.createElement('div');
+      div.textContent = String(str);
+      return div.innerHTML;
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const supabaseClient = await getSupabaseClient();
+      window.supabase = supabaseClient;
+
+      const user = await requireAuth();
+      if (!user) return;
+      document.getElementById('user-email-top').textContent = user.email;
+
+      const loading = document.getElementById('reports-loading');
+      const content = document.getElementById('reports-content');
+      const alertEl = document.getElementById('reports-alert');
+      const empty = document.getElementById('reports-empty');
+
+      try {
+        const reports = (await listReports()) || [];
+
+        if (reports.length === 0) {
+          loading.style.display = 'none';
+          empty.style.display = 'block';
+          content.style.display = 'block';
+          return;
+        }
+
+        empty.style.display = 'none';
+        const tableBody = document.getElementById('reports-table-body');
+        const statusBadgeMap = {
+          PENDING: 'badge-pending',
+          INVESTIGATING: 'badge-investigating',
+          OVERTURNED: 'badge-overturned',
+          UPHELD: 'badge-upheld',
+        };
+
+        tableBody.innerHTML = reports.map(r => {
+          const status = (r.status || 'PENDING').toUpperCase();
+          const statusClass = statusBadgeMap[status] || 'badge-unknown';
+          return `<tr>
+            <td><code style="font-size:0.78rem; color: var(--text-muted);">${escapeHtml(r.report_id || '—')}</code></td>
+            <td><code style="font-size:0.78rem; color: var(--text-muted);">${escapeHtml(r.scan_id || '—')}</code></td>
+            <td class="url-cell">${escapeHtml(r.original_domain || '—')}</td>
+            <td style="white-space: nowrap; color: var(--text-muted);">${escapeHtml(new Date(r.submitted_at).toLocaleString())}</td>
+            <td><span class="badge ${statusClass}">${escapeHtml(status)}</span></td>
+            <td>${escapeHtml(r.review_reason || '—')}</td>
+          </tr>`;
+        }).join('');
+
+        loading.style.display = 'none';
+        content.style.display = 'block';
+      } catch (err) {
+        loading.style.display = 'none';
+        alertEl.textContent = err.message;
+        alertEl.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

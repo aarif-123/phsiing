@@ -1,0 +1,101 @@
+# ============================================================================
+# PhishGuard AI - .gitignore
+# ============================================================================
+
+# --- Environment & Secrets ---
+.env
+.env.local
+.env.*.local
+! .env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# --- Virtual Environments ---
+.venv/
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# --- Testing ---
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+
+# --- IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Thumbs
+Thumbs.db
+
+# --- Logs ---
+logs/
+*.log
+server_output.log
+live_test_log.json
+
+# --- Data & Models (large binary files) ---
+backend/data/*.db
+backend/data/*.db-shm
+backend/data/*.db-wal
+backend/models/*.onnx
+backend/models/*.txt
+notebooks/**/*.pkl
+notebooks/**/*.joblib
+notebooks/**/*.csv.gz
+notebooks/**/*.zip
+notebooks/data/models/**
+
+# --- Frontend ---
+frontend/node_modules/
+frontend/.next/
+frontend/build/
+frontend/dist/
+
+# --- Extension build artifacts ---
+extension/*.crx
+extension/*.pem
+
+# --- Docker ---
+.dockerignore
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- Misc ---
+*.zip
+*.gz
+*.onnx
+*.pkl
+*.joblib
+conftest.py
+pytest.ini

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhishGuard AI · Allow / Block List</title><link rel="stylesheet" href="css/admin.css"></head>
+<body data-page="policies"><div class="app">
+<aside class="sidebar"><div class="brand"><div class="brand-mark">⬡</div><div><strong>PhishGuard AI</strong><small>Admin console</small></div></div>
+<div class="nav-label">Workspace</div><nav class="nav"><a class="" href="admin-overview.html"><span class="ico">⌂</span>Overview</a>
+<a class="" href="report-review.html"><span class="ico">▤</span>Report Review</a>
+<a class="" href="threat-feed.html"><span class="ico">ϟ</span>Threat Feed</a>
+<a class="active" href="policies.html"><span class="ico">⇄</span>Allow / Block List</a>
+<a class="" href="users.html"><span class="ico">♙</span>Users</a>
+<a class="" href="system-health.html"><span class="ico">♡</span>System Health</a>
+<a class="" href="audit-logs.html"><span class="ico">≡</span>Audit Logs</a>
+<a class="" href="../user-portal/dashboard.html"><span class="ico">👤</span>User Portal</a></nav>
+<div class="sidebar-bottom"><div class="admin-chip"><div class="avatar">A</div><div><strong>Administrator</strong><small>Secure access</small></div></div><button id="admin-logout-btn" class="logout-btn" title="Log out">🚪 Log out</button></div></aside>
+<main class="main"><header class="topbar"><div class="breadcrumb">PhishGuard <span class="muted">/ Admin / Allow / Block List</span></div><div class="top-right"><span class="connection"><i class="dot"></i> API connection must be verified</span><span class="avatar">A</span></div></header>
+<section class="content"><div class="page-head"><div><h1>Allow / Block List</h1><p>Manage exact-hostname security policy entries</p></div><div class="actions"></div></div>
+<div class="notice">MVP policy matching should start with exact hostnames. BLOCK wins over ALLOW at the same scope. A report overturn must never automatically create an allow rule.</div>
+<section class="panel"><div class="panel-head"><div><h2>Add policy entry</h2><p>Only active, non-expired entries affect scan decisions.</p></div></div>
+<form id="policy-form"><div class="form-grid">
+<div class="form-item"><label for="policy-type">Rule type</label><select class="field" id="policy-type" required><option value="BLOCK">BLOCK</option><option value="ALLOW">ALLOW</option></select></div>
+<div class="form-item"><label for="hostname">Exact hostname</label><input class="field" id="hostname" placeholder="example.com" required></div>
+<div class="form-item"><label for="reason">Reason</label><input class="field" id="reason" placeholder="Why is this rule required?" required></div>
+<div class="form-item"><label for="expiry">Expiry (optional)</label><input class="field" id="expiry" type="datetime-local"></div>
+</div><div class="actions" style="margin-top:14px"><button class="primary" type="submit">Add policy entry</button></div></form><p id="policy-message" class="muted"></p></section>
+<section class="panel"><div class="panel-head"><div><h2>Active and inactive rules</h2><p>Creator and creation time are shown for accountability.</p></div></div><div class="toolbar"><input class="field search" id="policy-search" placeholder="Search hostname"><select class="field" id="policy-filter"><option value="">All types</option><option>ALLOW</option><option>BLOCK</option></select></div><div class="table-wrap"><table><thead><tr><th>Type</th><th>Hostname</th><th>Reason</th><th>Created by</th><th>Created</th><th>Expiry</th><th>Status</th><th>Action</th></tr></thead><tbody id="policy-rows"><tr><td colspan="8" class="empty">Loading policy entries…</td></tr></tbody></table></div></section>
+
+<div class="page-foot"><span>PhishGuard AI · Admin workspace</span><span>Data shown only when returned by the backend</span></div></section></main></div>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../user-portal/js/config.js"></script>
+<script src="../user-portal/js/supabase-helper.js"></script>
+<script src="../user-portal/js/auth.js"></script>
+<script src="../user-portal/js/api.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/admin-auth.js"></script><script src="js/policies.js"></script></body></html>

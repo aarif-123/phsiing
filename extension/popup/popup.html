@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PhishGuard AI Scorecard</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="scorecard-container">
+    <div class="header">
+      <div class="logo">
+        <span class="icon">🛡️</span>
+        <span class="title">PhishGuard AI</span>
+      </div>
+      <div id="badge-verdict" class="badge-verdict badge-unknown">Analyzing</div>
+    </div>
+
+    <div class="domain-info">
+      <div id="current-url" class="domain-text">https://loading...</div>
+    </div>
+
+    <div class="score-card">
+      <div class="metric">
+        <div class="metric-label">Risk Probability</div>
+        <div id="risk-score" class="metric-value">--%</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Security Grade</div>
+        <div id="security-grade" class="metric-value">--</div>
+      </div>
+    </div>
+
+    <div class="section-title">Forensic Analysis</div>
+    <div id="evidence-container" class="evidence-box">
+      <p class="empty-msg">No forensic flags detected.</p>
+    </div>
+
+    <div class="section-title">Account</div>
+    <div id="account-section" class="account-box">
+      <div id="account-disconnected">
+        <p class="empty-msg" style="margin-bottom: 8px;">Connect to your PhishGuard portal account to record your activity.</p>
+        <input type="text" id="pairing-code-input" maxlength="6" placeholder="6-digit code" style="width: 100%; padding: 8px; margin-bottom: 8px; background: #1e293b; border: 1px solid #334155; border-radius: 6px; color: #f8fafc; text-align: center; font-size: 1.2rem; letter-spacing: 0.3rem; font-family: monospace;" />
+        <button id="connect-btn" style="width: 100%; padding: 8px; background: #38bdf8; color: #0f172a; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">Connect Account</button>
+        <div id="pairing-error" style="color: #f87171; font-size: 11px; margin-top: 6px; display: none;"></div>
+      </div>
+      <div id="account-connected" style="display: none;">
+        <p style="color: #34d399; font-size: 12px; margin-bottom: 4px;">✅ Connected to account</p>
+        <p id="connected-email" style="color: #94a3b8; font-size: 11px; margin-bottom: 8px;"></p>
+        <button id="disconnect-btn" style="width: 100%; padding: 6px; background: transparent; color: #f87171; border: 1px solid #ef4444; border-radius: 6px; cursor: pointer; font-size: 11px;">Disconnect</button>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span id="layer-info">SIH25159 - AICTE Engine</span>
+      <span id="latency-info">0.0 ms</span>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

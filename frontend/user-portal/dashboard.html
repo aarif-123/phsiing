@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhishGuard AI - Overview</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-helper.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/api.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">🛡️</div>
+        <div>
+          <div class="brand-text-title">PhishGuard</div>
+          <div class="brand-text-sub">Browse Safe. Stay Safe.</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="nav-item active">
+          <span class="nav-icon">🏠</span>
+          <span class="nav-label">Overview</span>
+        </a>
+        <a href="scans.html" class="nav-item">
+          <span class="nav-icon">📜</span>
+          <span class="nav-label">Activity History</span>
+        </a>
+        <a href="reports.html" class="nav-item">
+          <span class="nav-icon">🚩</span>
+          <span class="nav-label">My Reports</span>
+        </a>
+        <a href="preferences.html" class="nav-item">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Protection Settings</span>
+        </a>
+        <a href="about.html" class="nav-item">
+          <span class="nav-icon">ℹ️</span>
+          <span class="nav-label">About</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <div class="status-shield">🛡️</div>
+          <div>
+            <div style="color: var(--text); font-size: 0.85rem; font-weight: 600;">Protection Active</div>
+            <div style="color: var(--text-muted); font-size: 0.72rem;">Real-time scanning enabled</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-bar">
+        <div class="welcome">
+          <h1>Welcome back, <span id="user-name">User</span> 👋</h1>
+          <p id="summary-subtitle">Your browser protection summary for the last 30 days</p>
+        </div>
+        <div class="top-actions">
+          <div class="date-filter">
+            <span>📅</span>
+            <select id="date-range" aria-label="Reporting period">
+              <option value="30" selected>Last 30 Days</option>
+              <option value="7">Last 7 Days</option>
+              <option value="90">Last 90 Days</option>
+            </select>
+          </div>
+          <div class="user-menu">
+            <div class="user-avatar" id="user-avatar">U</div>
+            <span id="user-email-top" class="user-email"></span>
+            <button class="btn-logout" onclick="logout()" title="Logout">Logout</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="dashboard-alert" class="alert alert-error" style="display: none; margin: 1.5rem 2rem 0 2rem;"></div>
+
+      <!-- 5 KPI Summary Cards -->
+      <div class="metrics-grid">
+        <div class="metric-card metric-pages">
+          <div class="metric-top">
+            <div class="metric-icon">🔍</div>
+            <div class="metric-body">
+              <div class="metric-label">Pages Scanned</div>
+              <div class="metric-value-row">
+                <div class="metric-value" id="metric-pages-scanned">0</div>
+                <div class="metric-trend neutral" id="trend-pages">—</div>
+              </div>
+              <div class="metric-sub" id="sub-pages">vs previous 30 days</div>
+            </div>
+          </div>
+          <div class="metric-sparkline" id="spark-pages"></div>
+        </div>
+
+        <div class="metric-card metric-threats">
+          <div class="metric-top">
+            <div class="metric-icon">🛡️</div>
+            <div class="metric-body">
+              <div class="metric-label">Threats Blocked</div>
+              <div class="metric-value-row">
+                <div class="metric-value" id="metric-threats-blocked">0</div>
+                <div class="metric-trend neutral" id="trend-threats">—</div>
+              </div>
+              <div class="metric-sub" id="sub-threats">vs previous 30 days</div>
+            </div>
+          </div>
+          <div class="metric-sparkline" id="spark-threats"></div>
+        </div>
+
+        <div class="metric-card metric-warnings">
+          <div class="metric-top">
+            <div class="metric-icon">⚠️</div>
+            <div class="metric-body">
+              <div class="metric-label">Warnings Shown</div>
+              <div class="metric-value-row">
+                <div class="metric-value" id="metric-warnings">0</div>
+                <div class="metric-trend neutral" id="trend-warnings">—</div>
+              </div>
+              <div class="metric-sub" id="sub-warnings">vs previous 30 days</div>
+            </div>
+          </div>
+          <div class="metric-sparkline" id="spark-warnings"></div>
+        </div>
+
+        <div class="metric-card metric-safe">
+          <div class="metric-top">
+            <div class="metric-icon">✅</div>
+            <div class="metric-body">
+              <div class="metric-label">Safe Pages</div>
+              <div class="metric-value-row">
+                <div class="metric-value" id="metric-safe-pages">0</div>
+                <div class="metric-trend neutral" id="trend-safe">—</div>
+              </div>
+              <div class="metric-sub" id="sub-safe">vs previous 30 days</div>
+            </div>
+          </div>
+          <div class="metric-sparkline" id="spark-safe"></div>
+        </div>
+
+        <div class="metric-card metric-unverified">
+          <div class="metric-top">
+            <div class="metric-icon">❓</div>
+            <div class="metric-body">
+              <div class="metric-label">Unverified Scans</div>
+              <div class="metric-value-row">
+                <div class="metric-value" id="metric-unverified">0</div>
+                <div class="metric-trend neutral" id="trend-unverified">—</div>
+              </div>
+              <div class="metric-sub" id="sub-unverified">vs previous 30 days</div>
+            </div>
+          </div>
+          <div class="metric-sparkline" id="spark-unverified"></div>
+        </div>
+      </div>
+
+      <!-- 3-Column Content Area -->
+      <div class="content">
+        <div class="cards-layout">
+          <!-- Column 1: Recent Activity -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-header-icon">🕒</div>
+                <div>
+                  <div class="card-title">Recent Activity</div>
+                </div>
+              </div>
+              <a href="scans.html" class="view-all">View All →</a>
+            </div>
+
+            <div class="table-toolbar">
+              <div class="search-box">
+                <input type="text" id="activity-search" placeholder="Search domain or URL..." />
+              </div>
+              <div class="filter-select">
+                <select id="activity-verdict-filter">
+                  <option value="">All Verdicts</option>
+                  <option value="SAFE">SAFE</option>
+                  <option value="SUSPICIOUS">SUSPICIOUS</option>
+                  <option value="PHISHING">PHISHING</option>
+                  <option value="UNKNOWN">UNKNOWN</option>
+                </select>
+              </div>
+              <div class="sort-select">
+                <select id="activity-sort">
+                  <option value="latest">Sort: Latest</option>
+                  <option value="oldest">Sort: Oldest</option>
+                  <option value="risk-high">Sort: Highest Risk</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-container">
+              <table id="activity-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Domain</th>
+                    <th>Verdict</th>
+                    <th>Risk Score</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="activity-table-body"></tbody>
+              </table>
+            </div>
+            <div id="activity-empty" class="empty-state" style="display: none;">
+              <p>No recent scans in this period.</p>
+            </div>
+          </div>
+
+          <!-- Column 2: Protection Settings -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-header-icon">🛡️</div>
+                <div>
+                  <div class="card-title">Protection Settings</div>
+                  <div class="card-subtitle">Customize your security preferences</div>
+                </div>
+              </div>
+            </div>
+
+            <div id="prefs-toast" class="alert alert-success" style="display: none; padding: 0.5rem 0.75rem; font-size: 0.8rem;"></div>
+
+            <div class="settings-list">
+              <div class="setting-item">
+                <div class="setting-icon">🔒</div>
+                <div class="setting-info">
+                  <div class="setting-title">Lock password fields while scanning</div>
+                  <div class="setting-desc">Prevents credential entry during verification.</div>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="toggle-password-lock" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-item">
+                <div class="setting-icon">🔗</div>
+                <div class="setting-info">
+                  <div class="setting-title">Scan links on hover</div>
+                  <div class="setting-desc">Check links before you click them.</div>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="toggle-hover-prefetch" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-item">
+                <div class="setting-icon">⚠️</div>
+                <div class="setting-info">
+                  <div class="setting-title">Warn on suspicious pages</div>
+                  <div class="setting-desc">Show a warning for risky content.</div>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="toggle-suspicious-warning" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-item">
+                <div class="setting-icon">🚫</div>
+                <div class="setting-info">
+                  <div class="setting-title">Block unverified pages</div>
+                  <div class="setting-desc">Restrict access when verification fails.</div>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="toggle-block-unverified" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-note">
+                ℹ️ Blocking unverified pages may prevent access when the scanning service is unavailable.
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 3: My Reports + Stay Protected Card -->
+          <div class="right-stack">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <div class="card-header-icon">🚩</div>
+                  <div>
+                    <div class="card-title">My Reports</div>
+                  </div>
+                </div>
+                <a href="reports.html" class="view-all">View All →</a>
+              </div>
+
+              <div class="reports-list" id="reports-list"></div>
+              <div id="reports-empty" class="empty-state" style="display: none; padding: 1.5rem 0;">
+                <p>No reports submitted yet.</p>
+              </div>
+            </div>
+
+            <div class="card stay-protected-card">
+              <div class="stay-protected-icon">🛡️</div>
+              <div>
+                <div style="font-weight: 700; font-size: 0.95rem; color: var(--text);">Stay Protected!</div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem; line-height: 1.4;">
+                  PhishGuard AI blocks and warns against phishing attempts in real-time.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function escapeHtml(str) {
+      if (!str) return '';
+      const div = document.createElement('div');
+      div.textContent = String(str);
+      return div.innerHTML;
+    }
+
+    function buildSparklineSvg(scansInPeriod, days, color, predicate) {
+      const buckets = 7;
+      const now = Date.now();
+      const bucketMs = (days * 24 * 60 * 60 * 1000) / buckets;
+      const counts = new Array(buckets).fill(0);
+
+      scansInPeriod.forEach(s => {
+        if (!predicate(s)) return;
+        const age = now - new Date(s.created_at).getTime();
+        const idx = Math.min(buckets - 1, Math.max(0, buckets - 1 - Math.floor(age / bucketMs)));
+        counts[idx]++;
+      });
+
+      const max = Math.max(...counts, 1);
+      const w = 140;
+      const h = 22;
+      const pts = counts.map((c, i) => {
+        const x = (i / (buckets - 1)) * w;
+        const y = h - (c / max) * (h - 4) - 2;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const areaPts = `0,${h} ${pts.join(' ')} ${w},${h}`;
+
+      return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+        <polygon points="${areaPts}" fill="${color}" fill-opacity="0.18"></polygon>
+        <polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+      </svg>`;
+    }
+
+    function renderTrend(elId, currentVal, prevVal, invertColors = false) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      if (prevVal === 0 && currentVal === 0) {
+        el.textContent = '0%';
+        el.className = 'metric-trend neutral';
+        return;
+      }
+      if (prevVal === 0) {
+        el.textContent = '↑ 100%';
+        el.className = 'metric-trend ' + (invertColors ? 'negative' : 'positive');
+        return;
+      }
+      const pct = Math.round(((currentVal - prevVal) / prevVal) * 100);
+      if (pct === 0) {
+        el.textContent = '0%';
+        el.className = 'metric-trend neutral';
+      } else if (pct > 0) {
+        el.textContent = `↑ ${pct}%`;
+        el.className = 'metric-trend ' + (invertColors ? 'negative' : 'positive');
+      } else {
+        el.textContent = `↓ ${Math.abs(pct)}%`;
+        el.className = 'metric-trend ' + (invertColors ? 'positive' : 'negative');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const supabaseClient = await getSupabaseClient();
+      window.supabase = supabaseClient;
+
+      const user = await requireAuth();
+      if (!user) return;
+
+      const fullName = user.user_metadata && user.user_metadata.full_name
+        ? user.user_metadata.full_name
+        : user.email.split('@')[0];
+      document.getElementById('user-name').textContent = fullName;
+      document.getElementById('user-email-top').textContent = user.email;
+
+      // Show Admin Console link only if the user has ADMIN role (checked via backend)
+      try {
+        const profile = await getMyProfile();
+        if (profile && profile.role === 'ADMIN') {
+          document.getElementById('admin-link').style.display = 'flex';
+        }
+      } catch (e) {
+        // Not admin or endpoint unavailable — hide the link
+      }
+      document.getElementById('user-avatar').textContent = fullName.charAt(0).toUpperCase();
+
+      let allScans = [];
+
+      function refreshDashboardView() {
+        const days = parseInt(document.getElementById('date-range').value, 10) || 30;
+        const now = Date.now();
+        const periodMs = days * 24 * 60 * 60 * 1000;
+        const currentStart = now - periodMs;
+        const prevStart = now - periodMs * 2;
+
+        document.getElementById('summary-subtitle').textContent =
+          `Your browser protection summary for the last ${days} days`;
+        ['sub-pages', 'sub-threats', 'sub-warnings', 'sub-safe', 'sub-unverified'].forEach(id => {
+          document.getElementById(id).textContent = `vs previous ${days} days`;
+        });
+
+        const currentScans = allScans.filter(s => new Date(s.created_at).getTime() >= currentStart);
+        const prevScans = allScans.filter(s => {
+          const t = new Date(s.created_at).getTime();
+          return t >= prevStart && t < currentStart;
+        });
+
+        // Separate detection outcomes from prevention actions per SRS Section 3.2
+        const countMetrics = (list) => ({
+          scanned: list.length,
+          blocked: list.filter(s => s.verdict === 'PHISHING' || s.policy_decision === 'BLOCKED').length,
+          warnings: list.filter(s => s.verdict === 'SUSPICIOUS').length,
+          safe: list.filter(s => s.verdict === 'SAFE').length,
+          unverified: list.filter(s => s.verdict === 'UNKNOWN' || !s.verdict).length,
+        });
+
+        const cur = countMetrics(currentScans);
+        const prev = countMetrics(prevScans);
+
+        document.getElementById('metric-pages-scanned').textContent = cur.scanned.toLocaleString();
+        document.getElementById('metric-threats-blocked').textContent = cur.blocked.toLocaleString();
+        document.getElementById('metric-warnings').textContent = cur.warnings.toLocaleString();
+        document.getElementById('metric-safe-pages').textContent = cur.safe.toLocaleString();
+        document.getElementById('metric-unverified').textContent = cur.unverified.toLocaleString();
+
+        renderTrend('trend-pages', cur.scanned, prev.scanned, false);
+        renderTrend('trend-threats', cur.blocked, prev.blocked, false);
+        renderTrend('trend-warnings', cur.warnings, prev.warnings, true);
+        renderTrend('trend-safe', cur.safe, prev.safe, false);
+        renderTrend('trend-unverified', cur.unverified, prev.unverified, true);
+
+        document.getElementById('spark-pages').innerHTML =
+          buildSparklineSvg(currentScans, days, '#38bdf8', () => true);
+        document.getElementById('spark-threats').innerHTML =
+          buildSparklineSvg(currentScans, days, '#ef4444', s => s.verdict === 'PHISHING' || s.policy_decision === 'BLOCKED');
+        document.getElementById('spark-warnings').innerHTML =
+          buildSparklineSvg(currentScans, days, '#f59e0b', s => s.verdict === 'SUSPICIOUS');
+        document.getElementById('spark-safe').innerHTML =
+          buildSparklineSvg(currentScans, days, '#10b981', s => s.verdict === 'SAFE');
+        document.getElementById('spark-unverified').innerHTML =
+          buildSparklineSvg(currentScans, days, '#94a3b8', s => s.verdict === 'UNKNOWN' || !s.verdict);
+
+        renderRecentActivityTable(currentScans);
+      }
+
+      function renderRecentActivityTable(scansList) {
+        const search = document.getElementById('activity-search').value.toLowerCase().trim();
+        const verdictFilter = document.getElementById('activity-verdict-filter').value;
+        const sortBy = document.getElementById('activity-sort').value;
+
+        let filtered = scansList.filter(s => {
+          const domain = (s.original_domain || s.redacted_url || '').toLowerCase();
+          const matchSearch = !search || domain.includes(search);
+          const matchVerdict = !verdictFilter || (s.verdict || 'UNKNOWN') === verdictFilter;
+          return matchSearch && matchVerdict;
+        });
+
+        filtered.sort((a, b) => {
+          if (sortBy === 'oldest') return new Date(a.created_at) - new Date(b.created_at);
+          if (sortBy === 'risk-high') return (b.risk_score || 0) - (a.risk_score || 0);
+          return new Date(b.created_at) - new Date(a.created_at);
+        });
+
+        const activityBody = document.getElementById('activity-table-body');
+        const activityEmpty = document.getElementById('activity-empty');
+
+        if (filtered.length === 0) {
+          activityBody.innerHTML = '';
+          activityEmpty.style.display = 'block';
+          return;
+        }
+
+        activityEmpty.style.display = 'none';
+        activityBody.innerHTML = filtered.slice(0, 8).map(s => {
+          const verdict = (s.verdict || 'UNKNOWN').toUpperCase();
+          const badgeLabel = (verdict === 'PHISHING' && s.policy_decision === 'BLOCKED') ? 'BLOCKED' : verdict;
+          const badgeClass = 'badge-' + badgeLabel.toLowerCase();
+          const time = new Date(s.created_at).toLocaleString([], {
+            month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+          });
+          const scoreDisplay = verdict === 'UNKNOWN' ? '—' : ((s.risk_score || 0).toFixed(2));
+
+          return `<tr>
+            <td style="color: var(--text-muted); white-space: nowrap;">${escapeHtml(time)}</td>
+            <td class="url-cell">${escapeHtml(s.original_domain || '—')}</td>
+            <td><span class="badge ${badgeClass}">${escapeHtml(badgeLabel)}</span></td>
+            <td>${scoreDisplay}</td>
+            <td><a href="scan-detail.html?id=${encodeURIComponent(s.scan_id)}" class="link-details">View Details →</a></td>
+          </tr>`;
+        }).join('');
+      }
+
+      // Bind dashboard filter/sort events
+      document.getElementById('date-range').addEventListener('change', refreshDashboardView);
+      document.getElementById('activity-search').addEventListener('input', refreshDashboardView);
+      document.getElementById('activity-verdict-filter').addEventListener('change', refreshDashboardView);
+      document.getElementById('activity-sort').addEventListener('change', refreshDashboardView);
+
+      // Load & bind Protection Settings toggles
+      const toggleLock = document.getElementById('toggle-password-lock');
+      const toggleHover = document.getElementById('toggle-hover-prefetch');
+      const toggleWarn = document.getElementById('toggle-suspicious-warning');
+      const toggleBlockUnverified = document.getElementById('toggle-block-unverified');
+
+      async function persistDashboardSettings() {
+        const toast = document.getElementById('prefs-toast');
+        try {
+          await savePreferences({
+            user_id: user.id,
+            password_field_lock: toggleLock.checked,
+            hover_prefetch: toggleHover.checked,
+            suspicious_page_warning: toggleWarn.checked,
+            unknown_page_behavior: toggleBlockUnverified.checked ? 'block' : 'warn',
+            authoritative_source: 'backend',
+          });
+          toast.textContent = 'Protection settings saved.';
+          toast.className = 'alert alert-success';
+          toast.style.display = 'block';
+          setTimeout(() => { toast.style.display = 'none'; }, 2500);
+        } catch (err) {
+          toast.textContent = 'Failed to save settings: ' + err.message;
+          toast.className = 'alert alert-error';
+          toast.style.display = 'block';
+        }
+      }
+
+      [toggleLock, toggleHover, toggleWarn, toggleBlockUnverified].forEach(el => {
+        el.addEventListener('change', persistDashboardSettings);
+      });
+
+      try {
+        const [scans, reports, prefs] = await Promise.all([
+          listScans(500, 0),
+          listReports(),
+          getPreferences().catch(() => null),
+        ]);
+
+        allScans = scans || [];
+        refreshDashboardView();
+
+        if (prefs) {
+          toggleLock.checked = prefs.password_field_lock !== false;
+          toggleHover.checked = prefs.hover_prefetch !== false;
+          toggleWarn.checked = prefs.suspicious_page_warning !== false;
+          toggleBlockUnverified.checked = prefs.unknown_page_behavior === 'block';
+        }
+
+        const reportsList = document.getElementById('reports-list');
+        const reportsEmpty = document.getElementById('reports-empty');
+        if (!reports || reports.length === 0) {
+          reportsEmpty.style.display = 'block';
+        } else {
+          reportsEmpty.style.display = 'none';
+          const statusBadgeMap = {
+            PENDING: 'badge-pending',
+            INVESTIGATING: 'badge-investigating',
+            OVERTURNED: 'badge-overturned',
+            UPHELD: 'badge-upheld',
+          };
+          reportsList.innerHTML = reports.slice(0, 3).map(r => {
+            const statusClass = statusBadgeMap[r.status] || 'badge-unknown';
+            const submitted = new Date(r.submitted_at).toLocaleDateString([], { month: 'short', day: 'numeric' });
+            return `<div class="report-item">
+              <div>
+                <div class="report-domain">${escapeHtml(r.original_domain || '—')}</div>
+                <div class="report-meta">Scan ID: ${escapeHtml(r.scan_id || '—')}<br>Submitted: ${escapeHtml(submitted)}</div>
+              </div>
+              <span class="badge ${statusClass}">${escapeHtml(r.status || 'PENDING')}</span>
+            </div>`;
+          }).join('');
+        }
+      } catch (err) {
+        const alertEl = document.getElementById('dashboard-alert');
+        alertEl.textContent = err.message;
+        alertEl.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

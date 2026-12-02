@@ -1,0 +1,48 @@
+{
+  "best_model_by_validation_pr_auc": "Histogram Gradient Boosting (URL features)",
+  "best_input_type": "numeric",
+  "results": {
+    "Character TF-IDF + Logistic Regression": {
+      "threshold": 0.13,
+      "accuracy": 0.9982201063647281,
+      "phishing_precision": 0.9992368742368742,
+      "phishing_recall": 0.9965497995839464,
+      "phishing_f1": 0.9978915280071129,
+      "phishing_pr_auc": 0.9993435038857329,
+      "roc_auc": 0.999208810029709,
+      "validation_f1_at_threshold": 0.9978055367994598,
+      "validation_pr_auc": 0.9992374121086666,
+      "training_seconds": 32.12436129999992
+    },
+    "Extra Trees (URL features)": {
+      "threshold": 0.4499999999999999,
+      "accuracy": 0.9973837708011666,
+      "phishing_precision": 0.998473049320507,
+      "phishing_recall": 0.9953320817900452,
+      "phishing_f1": 0.9969000914727106,
+      "phishing_pr_auc": 0.9991506245937991,
+      "roc_auc": 0.9989560328384353,
+      "validation_f1_at_threshold": 0.997298438159561,
+      "validation_pr_auc": 0.9992706914829277,
+      "training_seconds": 5.168851200000063
+    },
+    "Histogram Gradient Boosting (URL features)": {
+      "threshold": 0.36999999999999994,
+      "accuracy": 0.9980699948533196,
+      "phishing_precision": 0.9995925642984467,
+      "phishing_recall": 0.9958394642041707,
+      "phishing_f1": 0.9977124847498984,
+      "phishing_pr_auc": 0.9990944520399112,
+      "roc_auc": 0.9988645624727878,
+      "validation_f1_at_threshold": 0.9981008651614265,
+      "validation_pr_auc": 0.9993038010130417,
+      "training_seconds": 5.480486500000097
+    }
+  },
+  "split": {
+    "train_rows": 160668,
+    "validation_rows": 28070,
+    "test_rows": 46632,
+    "domain_overlap": 0
+  }
+}

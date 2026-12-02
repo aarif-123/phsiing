@@ -1,0 +1,46 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "builds": [
+    {
+      "src": "frontend/user-portal/**",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "frontend/admin/**",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "backend/app/main.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/v1/(.*)",
+      "dest": "backend/app/main.py"
+    },
+    {
+      "src": "/(.*\\.(js|css|png|jpg|ico|svg|woff|woff2))",
+      "dest": "frontend/user-portal/$1"
+    },
+    {
+      "src": "/admin/(.*)",
+      "dest": "frontend/admin/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "frontend/user-portal/index.html"
+    }
+  ],
+  "env": {
+    "SUPABASE_URL": "@supabase_url",
+    "SUPABASE_ANON_KEY": "@supabase_anon_key",
+    "SUPABASE_SERVICE_ROLE_KEY": "@supabase_service_role_key",
+    "SUPABASE_JWT_SECRET": "@supabase_jwt_secret",
+    "DATABASE_URL": "@database_url",
+    "BACKEND_HOST": "0.0.0.0",
+    "BACKEND_PORT": "8000",
+    "ENABLE_L1_CACHE": "true"
+  }
+}

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhishGuard AI - About</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-helper.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">🛡️</div>
+        <div>
+          <div class="brand-text-title">PhishGuard</div>
+          <div class="brand-text-sub">Browse Safe. Stay Safe.</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="nav-item">
+          <span class="nav-icon">🏠</span>
+          <span class="nav-label">Overview</span>
+        </a>
+        <a href="scans.html" class="nav-item">
+          <span class="nav-icon">📜</span>
+          <span class="nav-label">Activity History</span>
+        </a>
+        <a href="reports.html" class="nav-item">
+          <span class="nav-icon">🚩</span>
+          <span class="nav-label">My Reports</span>
+        </a>
+        <a href="preferences.html" class="nav-item">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Protection Settings</span>
+        </a>
+        <a href="about.html" class="nav-item active">
+          <span class="nav-icon">ℹ️</span>
+          <span class="nav-label">About</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <div class="status-shield">🛡️</div>
+          <div>
+            <div style="color: var(--text); font-size: 0.85rem; font-weight: 600;">Protection Active</div>
+            <div style="color: var(--text-muted); font-size: 0.72rem;">Real-time scanning enabled</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-bar">
+        <div class="welcome">
+          <h1>About PhishGuard AI</h1>
+          <p>AI-powered real-time browser protection against phishing attacks</p>
+        </div>
+        <div class="top-actions">
+          <div class="user-menu">
+            <span id="user-email-top" class="user-email"></span>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🛡️ PhishGuard AI v1.1</div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <p style="color: var(--text-muted); line-height: 1.6;">
+              PhishGuard AI combines an AI/ML phishing-detection backend with a Chrome extension (Manifest V3),
+              a user portal, and an admin console to provide real-time protection against malicious URLs, credential
+              harvesting, and brand impersonation using a four-layer detection pipeline.
+            </p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+              <div style="background: var(--navy-card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem;">
+                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Detection Engine</div>
+                <div style="color: var(--text); font-weight: 600; margin-top: 0.2rem;">4-Layer Pipeline</div>
+                <div style="color: var(--text-muted); font-size: 0.82rem;">L1 Cache → L2 Fast-Gate → L3 Graph → L4 Agentic</div>
+              </div>
+              <div style="background: var(--navy-card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem;">
+                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Verdicts</div>
+                <div style="color: var(--text); font-weight: 600; margin-top: 0.2rem;">SAFE, SUSPICIOUS, PHISHING, UNKNOWN</div>
+                <div style="color: var(--text-muted); font-size: 0.82rem;">Real-time risk scoring</div>
+              </div>
+              <div style="background: var(--navy-card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem;">
+                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Extension</div>
+                <div style="color: var(--text); font-weight: 600; margin-top: 0.2rem;">Manifest V3</div>
+                <div style="color: var(--text-muted); font-size: 0.82rem;">Chrome / Chromium compatible</div>
+              </div>
+              <div style="background: var(--navy-card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem;">
+                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Platform</div>
+                <div style="color: var(--text); font-weight: 600; margin-top: 0.2rem;">Supabase + FastAPI</div>
+                <div style="color: var(--text-muted); font-size: 0.82rem;">Row Level Security enabled</div>
+              </div>
+            </div>
+            <div style="padding-top: 1rem; border-top: 1px solid var(--border);">
+              <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem;">Security Features</div>
+              <ul style="color: var(--text-muted); line-height: 1.8; font-size: 0.88rem; padding-left: 1.25rem;">
+                <li>URL redaction before transmission (tokens, passwords, API keys)</li>
+                <li>Password field locking during scans</li>
+                <li>Hover link prefetch with 150ms delay</li>
+                <li>SPA route detection (pushState, hash changes)</li>
+                <li>Row Level Security on all database tables</li>
+                <li>Admin-only report review and policy management</li>
+                <li>Audit logging for all admin actions</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const supabaseClient = await getSupabaseClient();
+      window.supabase = supabaseClient;
+      const user = await requireAuth();
+      if (!user) return;
+      document.getElementById('user-email-top').textContent = user.email;
+    });
+  </script>
+</body>
+</html>

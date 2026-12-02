@@ -1,0 +1,5 @@
+max_length,emails_truncated,emails_fully_retained_percent,overall_token_retention_percent
+128,2305,25.45,18.67
+256,1436,53.56,30.98
+384,938,69.66,38.63
+512,651,78.95,43.82
