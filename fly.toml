@@ -1,6 +1,10 @@
-# fly.toml app configuration file for PhishGuard AI
+# fly.toml app configuration file generated for phsiing on 2026-12-02T22:40:37Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
 app = 'phsiing'
-primary_region = 'iad'
+primary_region = 'syd'
 
 [build]
   dockerfile = 'Dockerfile'
