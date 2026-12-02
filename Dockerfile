@@ -61,7 +61,6 @@ COPY --from=builder /root/.local /root/.local
 
 # Copy application code
 COPY backend /app/backend
-COPY data /app/data
 
 # Copy model files (ONNX is tracked via Git LFS)
 COPY backend/app/models /app/backend/app/models
