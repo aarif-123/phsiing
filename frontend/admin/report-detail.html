@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PhishGuard AI · Report Detail</title><link rel="stylesheet" href="css/admin.css"></head>
-<body data-page="reports"><div class="app">
+<body data-page="report-detail"><div class="app">
 <aside class="sidebar"><div class="brand"><div class="brand-mark">⬡</div><div><strong>PhishGuard AI</strong><small>Admin console</small></div></div>
 <div class="nav-label">Workspace</div><nav class="nav"><a class="" href="admin-overview.html"><span class="ico">⌂</span>Overview</a>
 <a class="active" href="report-review.html"><span class="ico">▤</span>Report Review</a>
@@ -18,7 +18,7 @@
 <div class="split"><section class="panel"><div class="panel-head"><div><h2>Report and scan evidence</h2><p>Detection and prevention are separate records.</p></div><span id="report-status" class="badge unknown">UNKNOWN</span></div>
 <div id="report-evidence" class="stack"><div class="empty">Loading report details…</div></div></section>
 <section class="panel"><div class="panel-head"><div><h2>Administrator decision</h2><p>Original scan verdict must remain unchanged.</p></div></div>
-<form id="decision-form"><div class="form-item"><label>Decision</label><select class="field" id="decision" required><option value="INVESTIGATING">INVESTIGATING</option><option value="OVERTURN">OVERTURN</option><option value="UPHOLD">UPHOLD</option></select></div>
+<form id="decision-form"><div class="form-item"><label>Decision</label><select class="field" id="decision" required><option value="INVESTIGATING">INVESTIGATING</option><option value="OVERTURNED">OVERTURNED</option><option value="UPHELD">UPHELD</option></select></div>
 <div class="form-item" style="margin-top:13px"><label for="decision-reason">Reason / investigation note (required)</label><textarea class="field" id="decision-reason" required placeholder="Explain the decision with evidence…"></textarea></div>
 <p class="muted" style="font-size:11px">Overturning a report changes the review outcome, not the original detection verdict. It does not automatically allowlist the domain.</p>
 <div class="actions" style="margin-top:15px"><a class="button" href="report-review.html">Back to queue</a><button class="primary" type="submit">Submit review</button></div><p id="decision-message" class="muted"></p></form></section></div>

@@ -324,6 +324,48 @@ async def readyz() -> Dict[str, Any]:
     }
 
 
+@app.get(
+    "/api/v1/health",
+    status_code=status.HTTP_200_OK,
+    tags=["Admin Console"],
+)
+async def admin_health(admin: dict = Depends(require_admin)):
+    """Component health status for the admin system health dashboard."""
+    components = [
+        {
+            "component": "Backend API",
+            "name": "backend",
+            "message": "API is running",
+            "status": "HEALTHY",
+        },
+        {
+            "component": "Database (SQLite)",
+            "name": "database",
+            "message": "Database store is connected",
+            "status": "HEALTHY" if app_state.sqlite_store is not None else "UNHEALTHY",
+        },
+        {
+            "component": "Fast-Gate (L2)",
+            "name": "fast_gate",
+            "message": "LightGBM + DistilBERT gatekeeper loaded",
+            "status": "HEALTHY" if app_state.gatekeeper is not None else "UNHEALTHY",
+        },
+        {
+            "component": "Graph Engine (L3)",
+            "name": "graph_engine",
+            "message": "Domain graph engine loaded",
+            "status": "HEALTHY" if app_state.graph_engine is not None else "UNHEALTHY",
+        },
+        {
+            "component": "Agentic Core (L4)",
+            "name": "agent_core",
+            "message": "LangGraph agentic pipeline loaded",
+            "status": "HEALTHY" if app_state.memory_store is not None else "UNHEALTHY",
+        },
+    ]
+    return {"components": components}
+
+
 _URL_PATTERN = re.compile(
     r"""(?ix)
     \b(?:

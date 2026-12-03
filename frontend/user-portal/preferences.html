@@ -30,6 +30,10 @@
           <span class="nav-icon">📜</span>
           <span class="nav-label">Activity History</span>
         </a>
+        <a href="email-scan.html" class="nav-item">
+          <span class="nav-icon">📧</span>
+          <span class="nav-label">Email Scanner</span>
+        </a>
         <a href="reports.html" class="nav-item">
           <span class="nav-icon">🚩</span>
           <span class="nav-label">My Reports</span>
@@ -217,7 +221,6 @@
         }
       });
 
-      // ---- Extension pairing code ----
       window.copyPairingCode = function () {
         const code = document.getElementById('pairing-code-value').textContent;
         navigator.clipboard.writeText(code).then(() => {

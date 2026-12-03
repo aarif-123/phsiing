@@ -33,6 +33,10 @@
           <span class="nav-icon">📜</span>
           <span class="nav-label">Activity History</span>
         </a>
+        <a href="email-scan.html" class="nav-item">
+          <span class="nav-icon">📧</span>
+          <span class="nav-label">Email Scanner</span>
+        </a>
         <a href="reports.html" class="nav-item">
           <span class="nav-icon">🚩</span>
           <span class="nav-label">My Reports</span>
@@ -395,15 +399,13 @@
       document.getElementById('user-name').textContent = fullName;
       document.getElementById('user-email-top').textContent = user.email;
 
-      // Show Admin Console link only if the user has ADMIN role (checked via backend)
       try {
         const profile = await getMyProfile();
         if (profile && profile.role === 'ADMIN') {
-          document.getElementById('admin-link').style.display = 'flex';
+          const adminLink = document.getElementById('admin-link');
+          if (adminLink) adminLink.style.display = 'flex';
         }
-      } catch (e) {
-        // Not admin or endpoint unavailable — hide the link
-      }
+      } catch (e) {}
       document.getElementById('user-avatar').textContent = fullName.charAt(0).toUpperCase();
 
       let allScans = [];
@@ -427,7 +429,6 @@
           return t >= prevStart && t < currentStart;
         });
 
-        // Separate detection outcomes from prevention actions per SRS Section 3.2
         const countMetrics = (list) => ({
           scanned: list.length,
           blocked: list.filter(s => s.verdict === 'PHISHING' || s.policy_decision === 'BLOCKED').length,
@@ -512,13 +513,11 @@
         }).join('');
       }
 
-      // Bind dashboard filter/sort events
       document.getElementById('date-range').addEventListener('change', refreshDashboardView);
       document.getElementById('activity-search').addEventListener('input', refreshDashboardView);
       document.getElementById('activity-verdict-filter').addEventListener('change', refreshDashboardView);
       document.getElementById('activity-sort').addEventListener('change', refreshDashboardView);
 
-      // Load & bind Protection Settings toggles
       const toggleLock = document.getElementById('toggle-password-lock');
       const toggleHover = document.getElementById('toggle-hover-prefetch');
       const toggleWarn = document.getElementById('toggle-suspicious-warning');

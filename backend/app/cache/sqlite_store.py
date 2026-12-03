@@ -53,10 +53,12 @@ class SQLiteStore:
 
     def __init__(self, db_path: Optional[str] = None):
         if db_path is None:
-            # Default to local data directory
-            base_dir = Path(__file__).resolve().parent.parent.parent / "data"
-            base_dir.mkdir(parents=True, exist_ok=True)
-            db_path = str(base_dir / "phish_defense.db")
+            # Render disk persistence: prefer DATABASE_PATH env var, fallback to local data dir
+            db_path = os.environ.get(
+                "DATABASE_PATH",
+                str(Path(__file__).resolve().parent.parent.parent / "data" / "phish_defense.db"),
+            )
+            Path(db_path).parent.mkdir(parents=True, exist_ok=True)
 
         self.db_path = db_path
         self._local = threading.local()
@@ -94,11 +96,7 @@ class SQLiteStore:
     def _init_db(self) -> None:
         """Initializes tables and indexes with foreign keys and index optimization."""
         with self._cursor() as cur:
-            # Migration: add scan_id column if the table predates it
-            cur.execute("PRAGMA table_info(url_verdicts);")
-            cols = [row[1] for row in cur.fetchall()]
-            if "scan_id" not in cols:
-                cur.execute("ALTER TABLE url_verdicts ADD COLUMN scan_id TEXT;")
+            # Create tables first (idempotent — safe on fresh DBs)
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS url_verdicts (
                     url_hash TEXT PRIMARY KEY,
@@ -114,6 +112,12 @@ class SQLiteStore:
                 );
             """)
             cur.execute("CREATE INDEX IF NOT EXISTS idx_verdicts_expires ON url_verdicts (expires_at);")
+
+            # Migration: add scan_id column if the table predates it
+            cur.execute("PRAGMA table_info(url_verdicts);")
+            cols = [row[1] for row in cur.fetchall()]
+            if "scan_id" not in cols:
+                cur.execute("ALTER TABLE url_verdicts ADD COLUMN scan_id TEXT;")
 
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS incident_logs (

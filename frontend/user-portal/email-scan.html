@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhishGuard AI - Email Scanner</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-helper.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/api.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">🛡️</div>
+        <div>
+          <div class="brand-text-title">PhishGuard</div>
+          <div class="brand-text-sub">Browse Safe. Stay Safe.</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="dashboard.html" class="nav-item">
+          <span class="nav-icon">🏠</span>
+          <span class="nav-label">Overview</span>
+        </a>
+        <a href="scans.html" class="nav-item">
+          <span class="nav-icon">📜</span>
+          <span class="nav-label">Activity History</span>
+        </a>
+        <a href="email-scan.html" class="nav-item active">
+          <span class="nav-icon">📧</span>
+          <span class="nav-label">Email Scanner</span>
+        </a>
+        <a href="reports.html" class="nav-item">
+          <span class="nav-icon">🚩</span>
+          <span class="nav-label">My Reports</span>
+        </a>
+        <a href="preferences.html" class="nav-item">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Protection Settings</span>
+        </a>
+        <a href="about.html" class="nav-item">
+          <span class="nav-icon">ℹ️</span>
+          <span class="nav-label">About</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <div class="status-shield">🛡️</div>
+          <div>
+            <div style="color: var(--text); font-size: 0.85rem; font-weight: 600;">Protection Active</div>
+            <div style="color: var(--text-muted); font-size: 0.72rem;">Real-time scanning enabled</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-bar">
+        <div class="welcome">
+          <h1>Email Scanner</h1>
+          <p>Paste a suspicious email to check for phishing indicators using the 4-layer AI pipeline</p>
+        </div>
+        <div class="top-actions">
+          <div class="user-menu">
+            <span id="user-email-top" class="user-email"></span>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="content">
+        <div id="email-scan-alert" class="alert alert-error" style="display: none;"></div>
+        <div id="email-scan-loading" class="loading" style="display: none;">
+          <div class="loading-spinner"></div>
+          <p>Analyzing email across 4-layer pipeline...</p>
+        </div>
+
+        <div id="email-scan-form" style="display: none;">
+          <div class="card">
+            <form id="emailAnalysisForm">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Email Subject</label>
+                  <input type="text" id="emailSubject" placeholder="Urgent: AICTE Scholarship KYC Verification Required" class="form-input" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email Body / Content</label>
+                <textarea id="emailBody" rows="8" placeholder="Paste the full email content here...
+
+Example:
+Dear Student,
+
+Your AICTE scholarship KYC is pending. Click here to verify: http://aicte-scholarship-kyc.top/verify
+
+Urgent action required within 24 hours!" class="form-input"></textarea>
+                <p class="form-hint">Full email body including any URLs. URLs will be extracted and scanned automatically.</p>
+              </div>
+              <div class="form-group">
+                <label class="form-label checkbox-label">
+                  <input type="checkbox" id="autoExtractUrl" checked /> Auto-extract and scan URLs from email body
+                </label>
+              </div>
+              <button type="submit" id="analyzeEmailBtn" class="btn btn-primary btn-large">🔍 Analyze Email</button>
+            </form>
+          </div>
+        </div>
+
+        <div id="email-scan-result" style="display: none;">
+          <div class="card">
+            <h2 style="margin-top: 0;">Analysis Result</h2>
+            <div class="result-grid">
+              <div class="result-metric">
+                <div class="result-metric-label">Verdict</div>
+                <div id="resultVerdict" class="result-metric-value">—</div>
+              </div>
+              <div class="result-metric">
+                <div class="result-metric-label">Risk Score</div>
+                <div id="resultRiskScore" class="result-metric-value">—%</div>
+              </div>
+              <div class="result-metric">
+                <div class="result-metric-label">Layer Reached</div>
+                <div id="resultLayer" class="result-metric-value">—</div>
+              </div>
+              <div class="result-metric">
+                <div class="result-metric-label">Scan ID</div>
+                <div id="resultScanId" class="result-metric-value">—</div>
+              </div>
+            </div>
+
+            <div class="result-section">
+              <h3>Why this result?</h3>
+              <p id="resultExplanation" class="result-text"></p>
+            </div>
+
+            <div class="result-section">
+              <h3>Evidence Observed</h3>
+              <ul id="resultEvidence" class="evidence-list"></ul>
+            </div>
+
+            <div class="result-section email-indicators" id="resultEmailIndicators" style="display: none;">
+              <h3>📧 Email-Specific Analysis</h3>
+              <div id="resultUrgency" class="email-indicator"></div>
+              <div id="resultPii" class="email-indicator"></div>
+              <div id="resultBrand" class="email-indicator"></div>
+            </div>
+
+            <div class="result-actions">
+              <button class="btn btn-secondary" onclick="scanAnotherEmail()">Scan Another Email</button>
+              <a href="reports.html" class="btn btn-outline">Report Incorrect Detection →</a>
+            </div>
+          </div>
+        </div>
+
+        <div id="email-scan-empty" class="empty-state" style="display: none;">
+          <p>No email analysis results yet.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function escapeHtml(str) {
+      if (!str) return '';
+      const div = document.createElement('div');
+      div.textContent = String(str);
+      return div.innerHTML;
+    }
+
+    function showLoading(show) {
+      document.getElementById('email-scan-loading').style.display = show ? 'block' : 'none';
+      document.getElementById('email-scan-form').style.display = show ? 'none' : 'block';
+      document.getElementById('email-scan-result').style.display = 'none';
+      document.getElementById('email-scan-empty').style.display = 'none';
+      document.getElementById('email-scan-alert').style.display = 'none';
+    }
+
+    function showError(msg) {
+      document.getElementById('email-scan-loading').style.display = 'none';
+      document.getElementById('email-scan-alert').textContent = msg;
+      document.getElementById('email-scan-alert').style.display = 'block';
+      document.getElementById('email-scan-form').style.display = 'block';
+    }
+
+    function showResult(verdict) {
+      document.getElementById('email-scan-loading').style.display = 'none';
+      document.getElementById('email-scan-form').style.display = 'none';
+      document.getElementById('email-scan-result').style.display = 'block';
+
+      const v = (verdict.verdict || 'UNKNOWN').toUpperCase();
+      const verdictEl = document.getElementById('resultVerdict');
+      verdictEl.textContent = v;
+      verdictEl.className = 'result-metric-value verdict-' + v.toLowerCase();
+
+      document.getElementById('resultRiskScore').textContent = ((verdict.risk_score || 0) * 100).toFixed(1) + '%';
+      document.getElementById('resultLayer').textContent = verdict.layer_reached || '—';
+      document.getElementById('resultScanId').textContent = escapeHtml(verdict.scan_id || '—');
+
+      const explanation = verdict.explanation || '';
+      document.getElementById('resultExplanation').textContent = explanation || 'Analysis completed.';
+
+      const evidenceEl = document.getElementById('resultEvidence');
+      const reasons = (verdict.evidence && verdict.evidence.reasons) || [];
+      if (reasons.length > 0) {
+        evidenceEl.innerHTML = reasons.map(r => '<li>' + escapeHtml(r) + '</li>').join('');
+      } else {
+        evidenceEl.innerHTML = '<li>No specific threat indicators found.</li>';
+      }
+
+      const emailIndicators = document.getElementById('resultEmailIndicators');
+      const emailBody = document.getElementById('emailBody').value || '';
+      const emailSubject = document.getElementById('emailSubject').value || '';
+      const combined = (emailBody + ' ' + emailSubject).toLowerCase();
+
+      const urgencyKeywords = ['urgent', 'immediate', 'expire', '24 hour', 'cancel', 'verify now', 'act now', 'deadline'];
+      const foundUrgency = urgencyKeywords.filter(kw => combined.includes(kw));
+      const urgencyEl = document.getElementById('resultUrgency');
+      if (foundUrgency.length > 0) {
+        urgencyEl.innerHTML = '<strong>⚠️ Urgency keywords detected:</strong> ' + foundUrgency.join(', ');
+        urgencyEl.style.display = 'block';
+      } else {
+        urgencyEl.style.display = 'none';
+      }
+
+      const piiPatterns = ['aadhaar', 'pan card', 'ssn', 'social security', 'credit card', 'cvv', 'password'];
+      const foundPii = piiPatterns.filter(p => combined.includes(p));
+      const piiEl = document.getElementById('resultPii');
+      if (foundPii.length > 0) {
+        piiEl.innerHTML = '<strong>🚨 PII harvesting indicators:</strong> ' + foundPii.join(', ');
+        piiEl.style.display = 'block';
+      } else {
+        piiEl.style.display = 'none';
+      }
+
+      const brands = ['aicte', 'sbi', 'digilocker', 'incometax', 'scholarship', 'nic', 'gov.in'];
+      const foundBrands = brands.filter(b => combined.includes(b) || emailSubject.toLowerCase().includes(b));
+      const brandEl = document.getElementById('resultBrand');
+      if (foundBrands.length > 0) {
+        brandEl.innerHTML = '<strong>⚠️ Brand reference detected:</strong> ' + foundBrands.map(b => b.toUpperCase()).join(', ');
+        brandEl.style.display = 'block';
+      } else {
+        brandEl.style.display = 'none';
+      }
+
+      emailIndicators.style.display = (foundUrgency.length > 0 || foundPii.length > 0 || foundBrands.length > 0) ? 'block' : 'none';
+    }
+
+    function scanAnotherEmail() {
+      document.getElementById('email-scan-result').style.display = 'none';
+      document.getElementById('email-scan-form').style.display = 'block';
+      document.getElementById('email-scan-alert').style.display = 'none';
+      document.getElementById('emailBody').value = '';
+      document.getElementById('emailSubject').value = '';
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const supabaseClient = await getSupabaseClient();
+      window.supabase = supabaseClient;
+
+      const user = await requireAuth();
+      if (!user) return;
+      document.getElementById('user-email-top').textContent = user.email;
+
+      showLoading(false);
+
+      const form = document.getElementById('emailAnalysisForm');
+      const alertEl = document.getElementById('email-scan-alert');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        alertEl.style.display = 'none';
+
+        const emailSubject = document.getElementById('emailSubject').value.trim();
+        const emailBody = document.getElementById('emailBody').value.trim();
+        const autoExtract = document.getElementById('autoExtractUrl').checked;
+
+        if (!emailBody && !emailSubject) {
+          showError('Please provide at least email subject or body content.');
+          return;
+        }
+
+        let url = 'https://example.com';
+        if (autoExtract && emailBody) {
+          const urls = emailBody.match(/https?:\/\/[^\s<>"]+/g);
+          if (urls && urls.length > 0) {
+            url = urls[0];
+          }
+        }
+
+        showLoading(true);
+
+        try {
+          const scanData = {
+            url: url,
+            email_subject: emailSubject || null,
+            email_content: emailBody || null,
+            source: 'API_DIRECT',
+          };
+
+          const result = await scanEmail(scanData);
+          showResult(result);
+        } catch (err) {
+          showError(err.message || 'Analysis failed. Please try again.');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

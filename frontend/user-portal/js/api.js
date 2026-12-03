@@ -65,6 +65,14 @@ async function submitReport(scanId, comment) {
   });
 }
 
+// ---- Email Scan (SRS 6.2 - four-layer pipeline, email content analysis) ----
+async function scanEmail(emailData) {
+  return apiRequest("/api/v1/scan/email", {
+    method: "POST",
+    body: JSON.stringify(emailData),
+  });
+}
+
 // ---- Preferences (SRS 4.5) ----
 async function getPreferences() {
   // Backend extracts user identity securely from Bearer JWT token

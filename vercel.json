@@ -9,17 +9,9 @@
     {
       "src": "frontend/admin/**",
       "use": "@vercel/static"
-    },
-    {
-      "src": "backend/app/main.py",
-      "use": "@vercel/python"
     }
   ],
   "routes": [
-    {
-      "src": "/api/v1/(.*)",
-      "dest": "backend/app/main.py"
-    },
     {
       "src": "/(.*\\.(js|css|png|jpg|ico|svg|woff|woff2))",
       "dest": "frontend/user-portal/$1"
