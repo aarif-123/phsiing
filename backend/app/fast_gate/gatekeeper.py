@@ -199,8 +199,10 @@ class FastGatekeeper:
         sqlite_store: Optional[SQLiteStore] = None,
     ):
         if model_dir is None:
+            # gatekeeper.py is at backend/app/fast_gate/ → two parents up = backend/app/
+            # Models live in backend/app/models/ (copied by Dockerfile, or downloaded from HF Hub)
             base_dir = (
-                Path(__file__).resolve().parent.parent.parent / "models"
+                Path(__file__).resolve().parent.parent / "models"
             )
             base_dir.mkdir(parents=True, exist_ok=True)
             model_dir = str(base_dir)
@@ -379,100 +381,145 @@ class FastGatekeeper:
         )
 
     def _init_nlp_model(self) -> None:
-        """Initialize ONNX, PyTorch, or lexicon fallback."""
+        """Initialize DistilBERT using ONNX first, then PyTorch, then lexicon.
 
-        # HF Hub repo with fine-tuned DistilBERT
-        HF_REPO = "tonjar01/phishing-distilbert-onnx"
-        HF_TOKEN = os.environ.get("HF_TOKEN")
+        ONNX is preferred for memory-constrained deployments such as Render's
+        free tier. PyTorch is loaded only when ONNX cannot be initialized
+        completely (including its tokenizer).
+        """
+        hf_repo = "tonjar01/phishing-distilbert-onnx"
+        hf_token = os.environ.get("HF_TOKEN")
 
-        # 1. Try loading ONNX from local filesystem first
-        onnx_path = self.model_dir / "distilbert_urgency_int8.onnx"
+        self.onnx_session = None
+        self.onnx_tokenizer = None
+        self.torch_model = None
+        self.torch_device = None
 
-        # Detect Git LFS pointer files (not pulled on Render) and skip them
-        if onnx_path.exists():
+        # 1. Prefer a model already present in the container.
+        onnx_path: Optional[Path] = (
+            self.model_dir / "distilbert_urgency_int8.onnx"
+        )
+
+        # Git LFS pointer files are small text files, not usable ONNX models.
+        if onnx_path.is_file():
             try:
-                with open(onnx_path, "rb") as f:
-                    header = f.read(64)
+                with onnx_path.open("rb") as model_file:
+                    header = model_file.read(128)
+
                 if header.startswith(b"version https://git-lfs"):
                     logger.warning(
-                        "ONNX file at %s is an un-pulled Git LFS pointer. Skipping.",
+                        "ONNX path %s contains a Git LFS pointer; "
+                        "it will be downloaded from Hugging Face.",
                         onnx_path,
                     )
                     onnx_path = None
-            except Exception:
-                pass
-
-        # 2. If no local ONNX, download from HF Hub during container startup
-        if not (onnx_path is not None and onnx_path.exists()):
-            try:
-                from huggingface_hub import hf_hub_download
-                logger.info("Downloading ONNX model from HF Hub: %s", HF_REPO)
-                onnx_local = hf_hub_download(
-                    repo_id=HF_REPO,
-                    filename="distilbert_urgency_int8.onnx",
-                    token=HF_TOKEN,
-                    local_dir=str(self.model_dir),
-                    local_dir_use_symlinks=False,
+            except OSError:
+                logger.exception(
+                    "Could not inspect local ONNX file: %s",
+                    onnx_path,
                 )
-                onnx_path = Path(onnx_local)
-                logger.info("ONNX model downloaded to %s", onnx_path)
-            except Exception as e:
-                logger.warning("Could not download ONNX from HF Hub: %s", e)
                 onnx_path = None
 
-        if onnx_path is not None and onnx_path.exists():
+        # 2. Download ONNX only when a valid local file is unavailable.
+        if onnx_path is None or not onnx_path.is_file():
+            try:
+                from huggingface_hub import hf_hub_download
+
+                logger.info(
+                    "Downloading ONNX model from Hugging Face: %s",
+                    hf_repo,
+                )
+                downloaded_path = hf_hub_download(
+                    repo_id=hf_repo,
+                    filename="distilbert_urgency_int8.onnx",
+                    token=hf_token,
+                    local_dir=str(self.model_dir),
+                )
+                onnx_path = Path(downloaded_path)
+                logger.info("ONNX model downloaded to %s", onnx_path)
+            except Exception:
+                logger.exception(
+                    "Could not download ONNX model from Hugging Face."
+                )
+                onnx_path = None
+
+        # 3. Initialize ONNX and its matching tokenizer as one unit.
+        if onnx_path is not None and onnx_path.is_file():
             try:
                 import onnxruntime as ort
 
-                self.onnx_session = ort.InferenceSession(
-                    str(onnx_path)
+                tokenizer = self._load_tokenizer()
+
+                if tokenizer is None:
+                    raise RuntimeError(
+                        "ONNX tokenizer could not be loaded."
+                    )
+
+                session = ort.InferenceSession(
+                    str(onnx_path),
+                    providers=["CPUExecutionProvider"],
                 )
 
-                self.onnx_tokenizer = self._load_tokenizer()
+                self.onnx_session = session
+                self.onnx_tokenizer = tokenizer
+                self.torch_model = None
+                self.torch_device = None
 
-                if self.onnx_tokenizer is not None:
-                    self.torch_model = None
-                    logger.info(
-                        "Loaded DistilBERT ONNX INT8 model."
-                    )
-                    return
+                logger.info(
+                    "Loaded DistilBERT ONNX model with tokenizer from %s.",
+                    onnx_path,
+                )
+                return
 
             except Exception:
-                logger.exception(
-                    "Could not initialize ONNX model."
-                )
+                # Do not leave a partially initialized ONNX backend active.
+                self.onnx_session = None
+                self.onnx_tokenizer = None
+                logger.exception("Could not initialize the ONNX backend.")
 
-        # 3. Try loading PyTorch model from local filesystem
-        torch_model_paths = [
-            self.model_dir / "distilbert",
-        ]
+        # 4. PyTorch is a fallback, not the preferred Render deployment.
+        torch_model_dir = self.model_dir / "distilbert"
+        torch_model_paths = [torch_model_dir]
 
-        # 4. If no local PyTorch model, download from HF Hub
-        if not any(p.exists() and (p / "config.json").exists() for p in torch_model_paths):
+        has_local_torch_model = any(
+            path.is_dir() and (path / "config.json").is_file()
+            for path in torch_model_paths
+        )
+
+        if not has_local_torch_model:
             try:
                 from huggingface_hub import snapshot_download
-                logger.info("Downloading PyTorch model from HF Hub: %s", HF_REPO)
-                local_dir = snapshot_download(
-                    repo_id=HF_REPO,
-                    token=HF_TOKEN,
-                    local_dir=str(self.model_dir / "distilbert"),
-                    local_dir_use_symlinks=False,
-                    allow_patterns=["config.json", "tokenizer.json", "tokenizer_config.json", "vocab.txt", "special_tokens_map.json", "model.safetensors"],
+
+                logger.info(
+                    "Downloading PyTorch model files from Hugging Face: %s",
+                    hf_repo,
                 )
-                torch_model_paths = [Path(local_dir)]
-                logger.info("PyTorch model downloaded to %s", local_dir)
-            except Exception as e:
-                logger.warning("Could not download PyTorch model from HF Hub: %s", e)
+                downloaded_dir = snapshot_download(
+                    repo_id=hf_repo,
+                    token=hf_token,
+                    local_dir=str(torch_model_dir),
+                    allow_patterns=[
+                        "config.json",
+                        "tokenizer.json",
+                        "tokenizer_config.json",
+                        "vocab.txt",
+                        "special_tokens_map.json",
+                        "model.safetensors",
+                        "pytorch_model.bin",
+                    ],
+                )
+                torch_model_paths = [Path(downloaded_dir)]
+            except Exception:
+                logger.exception(
+                    "Could not download PyTorch model files from Hugging Face."
+                )
                 torch_model_paths = []
 
-        for path in torch_model_paths:
-            if not path.exists() or not (path / "config.json").exists():
-                continue
-
-        for path in torch_model_paths:
-            if not path.exists() or not (
-                path / "config.json"
-            ).exists():
+        for model_path in torch_model_paths:
+            if (
+                not model_path.is_dir()
+                or not (model_path / "config.json").is_file()
+            ):
                 continue
 
             try:
@@ -482,76 +529,109 @@ class FastGatekeeper:
                     AutoTokenizer,
                 )
 
-                self.torch_model = (
-                    AutoModelForSequenceClassification
-                    .from_pretrained(
-                        str(path),
-                        local_files_only=True,
-                    )
+                tokenizer = AutoTokenizer.from_pretrained(
+                    str(model_path),
+                    local_files_only=True,
+                )
+                model = AutoModelForSequenceClassification.from_pretrained(
+                    str(model_path),
+                    local_files_only=True,
                 )
 
-                self.torch_model.eval()
-
-                self.onnx_tokenizer = (
-                    AutoTokenizer.from_pretrained(
-                        str(path),
-                        local_files_only=True,
-                    )
+                device = torch.device(
+                    "cuda" if torch.cuda.is_available() else "cpu"
                 )
+                model.to(device)
+                model.eval()
 
                 self.onnx_session = None
-
-                self.torch_device = torch.device(
-                    "cuda" if torch.cuda.is_available()
-                    else "cpu"
-                )
-
-                self.torch_model = self.torch_model.to(
-                    self.torch_device
-                )
+                self.onnx_tokenizer = tokenizer
+                self.torch_model = model
+                self.torch_device = device
 
                 logger.info(
-                    "Loaded PyTorch DistilBERT from %s", path
+                    "Loaded PyTorch DistilBERT model from %s on %s.",
+                    model_path,
+                    device,
                 )
                 return
 
             except Exception:
                 logger.exception(
-                    "Could not load PyTorch model from %s",
-                    path,
+                    "Could not load PyTorch model from %s.",
+                    model_path,
                 )
 
+        # 5. Keep the service operational without an ML text model.
         self.onnx_session = None
         self.onnx_tokenizer = None
         self.torch_model = None
+        self.torch_device = None
 
         logger.warning(
-            "No DistilBERT model found. Using lexicon fallback."
+            "No usable DistilBERT backend found. "
+            "Using the urgency-lexicon fallback."
         )
 
     def _load_tokenizer(self):
-        """Load tokenizer from local model directory."""
+        """Load the fine-tuned model's tokenizer, downloading it if required."""
+        hf_repo = "tonjar01/phishing-distilbert-onnx"
+        hf_token = os.environ.get("HF_TOKEN")
+        tokenizer_path = self.model_dir / "distilbert"
 
         try:
             from transformers import AutoTokenizer
 
-            tokenizer_path = self.model_dir / "distilbert"
-
+            # First use tokenizer files already bundled with the deployment.
             if (
-                tokenizer_path / "tokenizer_config.json"
-            ).exists():
-                return AutoTokenizer.from_pretrained(
-                    str(tokenizer_path),
-                    local_files_only=True,
+                tokenizer_path.is_dir()
+                and (
+                    (tokenizer_path / "tokenizer_config.json").is_file()
+                    or (tokenizer_path / "tokenizer.json").is_file()
+                    or (tokenizer_path / "vocab.txt").is_file()
                 )
+            ):
+                try:
+                    return AutoTokenizer.from_pretrained(
+                        str(tokenizer_path),
+                        local_files_only=True,
+                    )
+                except Exception:
+                    logger.exception(
+                        "Local DistilBERT tokenizer is invalid; "
+                        "trying Hugging Face Hub."
+                    )
+
+            # Download only tokenizer assets; do not pull PyTorch weights
+            # just to run the ONNX backend.
+            from huggingface_hub import snapshot_download
+
+            logger.info(
+                "Downloading tokenizer files from Hugging Face: %s",
+                hf_repo,
+            )
+            snapshot_download(
+                repo_id=hf_repo,
+                token=hf_token,
+                local_dir=str(tokenizer_path),
+                allow_patterns=[
+                    "tokenizer.json",
+                    "tokenizer_config.json",
+                    "vocab.txt",
+                    "special_tokens_map.json",
+                    "added_tokens.json",
+                ],
+            )
 
             return AutoTokenizer.from_pretrained(
-                "distilbert-base-uncased",
+                str(tokenizer_path),
                 local_files_only=True,
             )
 
         except Exception:
-            logger.exception("Could not load tokenizer.")
+            logger.exception(
+                "Could not load tokenizer from local files or Hugging Face."
+            )
             return None
 
     # ---------------------------------------------------------
