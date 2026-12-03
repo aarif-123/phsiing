@@ -94,3 +94,9 @@ Thumbs.db
 *.joblib
 conftest.py
 pytest.ini
+
+# --- HF staging (temporary upload workspace) ---
+hf_model_staging/
+# Fine-tuned PyTorch weights are downloaded from HF Hub at runtime (268MB, too large for git)
+backend/app/models/distilbert/model.safetensors
+*.safetensors
