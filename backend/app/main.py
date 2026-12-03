@@ -302,6 +302,12 @@ async def add_process_time_header(request: Request, call_next):
 
 # ---------------- API Endpoints ---------------- #
 
+@app.get("/", status_code=status.HTTP_200_OK, tags=["Health"])
+async def root() -> Dict[str, str]:
+    """Root endpoint — service info for health checks and port detection."""
+    return {"status": "ok", "service": "PhishGuard AI", "version": "1.1"}
+
+
 @app.get("/healthz", status_code=status.HTTP_200_OK, tags=["Health"])
 async def healthz() -> Dict[str, str]:
     """Kubernetes liveness probe."""

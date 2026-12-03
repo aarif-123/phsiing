@@ -62,8 +62,9 @@ COPY --from=builder /root/.local /root/.local
 # Copy application code
 COPY backend /app/backend
 
-# Copy model files (ONNX is tracked via Git LFS)
-COPY backend/app/models /app/backend/app/models
+# Copy model files (LightGBM + tokenizer). ONNX + PyTorch safetensors downloaded from HF Hub at runtime.
+COPY backend/app/models/lgbm_fastgate.txt /app/backend/app/models/lgbm_fastgate.txt
+COPY backend/app/models/distilbert /app/backend/app/models/distilbert
 
 EXPOSE 8080
 

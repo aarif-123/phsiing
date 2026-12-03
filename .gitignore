@@ -66,8 +66,7 @@ live_test_log.json
 backend/data/*.db
 backend/data/*.db-shm
 backend/data/*.db-wal
-backend/models/*.onnx
-backend/models/*.txt
+# NOTE: Model files in backend/app/models/ are intentionally tracked (lgbm via git, onnx via LFS)
 notebooks/**/*.pkl
 notebooks/**/*.joblib
 notebooks/**/*.csv.gz

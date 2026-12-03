@@ -380,11 +380,46 @@ class FastGatekeeper:
     def _init_nlp_model(self) -> None:
         """Initialize ONNX, PyTorch, or lexicon fallback."""
 
-        onnx_path = (
-            self.model_dir / "distilbert_urgency_int8.onnx"
-        )
+        # HF Hub repo with fine-tuned DistilBERT
+        HF_REPO = "tonjar01/phishing-distilbert-onnx"
+        HF_TOKEN = os.environ.get("HF_TOKEN")
 
+        # 1. Try loading ONNX from local filesystem first
+        onnx_path = self.model_dir / "distilbert_urgency_int8.onnx"
+
+        # Detect Git LFS pointer files (not pulled on Render) and skip them
         if onnx_path.exists():
+            try:
+                with open(onnx_path, "rb") as f:
+                    header = f.read(64)
+                if header.startswith(b"version https://git-lfs"):
+                    logger.warning(
+                        "ONNX file at %s is an un-pulled Git LFS pointer. Skipping.",
+                        onnx_path,
+                    )
+                    onnx_path = None
+            except Exception:
+                pass
+
+        # 2. If no local ONNX, download from HF Hub during container startup
+        if not (onnx_path is not None and onnx_path.exists()):
+            try:
+                from huggingface_hub import hf_hub_download
+                logger.info("Downloading ONNX model from HF Hub: %s", HF_REPO)
+                onnx_local = hf_hub_download(
+                    repo_id=HF_REPO,
+                    filename="distilbert_urgency_int8.onnx",
+                    token=HF_TOKEN,
+                    local_dir=str(self.model_dir),
+                    local_dir_use_symlinks=False,
+                )
+                onnx_path = Path(onnx_local)
+                logger.info("ONNX model downloaded to %s", onnx_path)
+            except Exception as e:
+                logger.warning("Could not download ONNX from HF Hub: %s", e)
+                onnx_path = None
+
+        if onnx_path is not None and onnx_path.exists():
             try:
                 import onnxruntime as ort
 
@@ -406,19 +441,32 @@ class FastGatekeeper:
                     "Could not initialize ONNX model."
                 )
 
+        # 3. Try loading PyTorch model from local filesystem
         torch_model_paths = [
-            Path(
-                r"C:\Users\Mohmmed Aarif\Downloads\distillbet"
-                r"\version2Cline\distilbert_phishing_output"
-                r"\final_model"
-            ),
             self.model_dir / "distilbert",
-            Path(
-                r"C:\Users\Mohmmed Aarif\Downloads\distillbet"
-                r"\version2Cline\distilbert_phishing_output"
-                r"\checkpoints\checkpoint-1424"
-            ),
         ]
+
+        # 4. If no local PyTorch model, download from HF Hub
+        if not any(p.exists() and (p / "config.json").exists() for p in torch_model_paths):
+            try:
+                from huggingface_hub import snapshot_download
+                logger.info("Downloading PyTorch model from HF Hub: %s", HF_REPO)
+                local_dir = snapshot_download(
+                    repo_id=HF_REPO,
+                    token=HF_TOKEN,
+                    local_dir=str(self.model_dir / "distilbert"),
+                    local_dir_use_symlinks=False,
+                    allow_patterns=["config.json", "tokenizer.json", "tokenizer_config.json", "vocab.txt", "special_tokens_map.json", "model.safetensors"],
+                )
+                torch_model_paths = [Path(local_dir)]
+                logger.info("PyTorch model downloaded to %s", local_dir)
+            except Exception as e:
+                logger.warning("Could not download PyTorch model from HF Hub: %s", e)
+                torch_model_paths = []
+
+        for path in torch_model_paths:
+            if not path.exists() or not (path / "config.json").exists():
+                continue
 
         for path in torch_model_paths:
             if not path.exists() or not (
