@@ -380,12 +380,11 @@ class FastGatekeeper:
             num_boost_round=120,
         )
 
-    def _init_nlp_model(self) -> None:
-        """Initialize DistilBERT using ONNX first, then PyTorch, then lexicon.
-
-        ONNX is preferred for memory-constrained deployments such as Render's
-        free tier. PyTorch is loaded only when ONNX cannot be initialized
-        completely (including its tokenizer).
+new_method = '''    def _init_nlp_model(self) -> None:
+        """Initialize DistilBERT using ONNX Runtime only.
+        
+        ONNX Runtime + tokenizers library is lightweight (~100MB total) and fits
+        within Render's 512MB free tier. No PyTorch or transformers needed.
         """
         hf_repo = "tonjar01/phishing-distilbert-onnx"
         hf_token = os.environ.get("HF_TOKEN")
@@ -443,10 +442,11 @@ class FastGatekeeper:
                 )
                 onnx_path = None
 
-        # 3. Initialize ONNX and its matching tokenizer as one unit.
+        # 3. Initialize ONNX and its matching tokenizer (using tokenizers library).
         if onnx_path is not None and onnx_path.is_file():
             try:
                 import onnxruntime as ort
+                from tokenizers import Tokenizer
 
                 tokenizer = self._load_tokenizer()
 
@@ -477,133 +477,41 @@ class FastGatekeeper:
                 self.onnx_tokenizer = None
                 logger.exception("Could not initialize the ONNX backend.")
 
-        # 4. PyTorch is a fallback, not the preferred Render deployment.
-        torch_model_dir = self.model_dir / "distilbert"
-        torch_model_paths = [torch_model_dir]
-
-        has_local_torch_model = any(
-            path.is_dir() and (path / "config.json").is_file()
-            for path in torch_model_paths
+        # No PyTorch fallback - log warning and use lexicon fallback
+        logger.warning(
+            "ONNX model unavailable. Using lexicon fallback (no DistilBERT model)."
         )
-
-        if not has_local_torch_model:
-            try:
-                from huggingface_hub import snapshot_download
-
-                logger.info(
-                    "Downloading PyTorch model files from Hugging Face: %s",
-                    hf_repo,
-                )
-                downloaded_dir = snapshot_download(
-                    repo_id=hf_repo,
-                    token=hf_token,
-                    local_dir=str(torch_model_dir),
-                    allow_patterns=[
-                        "config.json",
-                        "tokenizer.json",
-                        "tokenizer_config.json",
-                        "vocab.txt",
-                        "special_tokens_map.json",
-                        "model.safetensors",
-                        "pytorch_model.bin",
-                    ],
-                )
-                torch_model_paths = [Path(downloaded_dir)]
-            except Exception:
-                logger.exception(
-                    "Could not download PyTorch model files from Hugging Face."
-                )
-                torch_model_paths = []
-
-        for model_path in torch_model_paths:
-            if (
-                not model_path.is_dir()
-                or not (model_path / "config.json").is_file()
-            ):
-                continue
-
-            try:
-                import torch
-                from transformers import (
-                    AutoModelForSequenceClassification,
-                    AutoTokenizer,
-                )
-
-                tokenizer = AutoTokenizer.from_pretrained(
-                    str(model_path),
-                    local_files_only=True,
-                )
-                model = AutoModelForSequenceClassification.from_pretrained(
-                    str(model_path),
-                    local_files_only=True,
-                )
-
-                device = torch.device(
-                    "cuda" if torch.cuda.is_available() else "cpu"
-                )
-                model.to(device)
-                model.eval()
-
-                self.onnx_session = None
-                self.onnx_tokenizer = tokenizer
-                self.torch_model = model
-                self.torch_device = device
-
-                logger.info(
-                    "Loaded PyTorch DistilBERT model from %s on %s.",
-                    model_path,
-                    device,
-                )
-                return
-
-            except Exception:
-                logger.exception(
-                    "Could not load PyTorch model from %s.",
-                    model_path,
-                )
-
-        # 5. Keep the service operational without an ML text model.
         self.onnx_session = None
         self.onnx_tokenizer = None
         self.torch_model = None
         self.torch_device = None
-
-        logger.warning(
-            "No usable DistilBERT backend found. "
-            "Using the urgency-lexicon fallback."
-        )
-
-    def _load_tokenizer(self):
-        """Load the fine-tuned model's tokenizer, downloading it if required."""
+'''    def _load_tokenizer(self):
+        """Load the fine-tuned model's tokenizer using tokenizers library (no transformers)."""
         hf_repo = "tonjar01/phishing-distilbert-onnx"
         hf_token = os.environ.get("HF_TOKEN")
         tokenizer_path = self.model_dir / "distilbert"
 
         try:
-            from transformers import AutoTokenizer
+            from tokenizers import Tokenizer
 
             # First use tokenizer files already bundled with the deployment.
             if (
                 tokenizer_path.is_dir()
                 and (
-                    (tokenizer_path / "tokenizer_config.json").is_file()
-                    or (tokenizer_path / "tokenizer.json").is_file()
+                    (tokenizer_path / "tokenizer.json").is_file()
+                    or (tokenizer_path / "tokenizer_config.json").is_file()
                     or (tokenizer_path / "vocab.txt").is_file()
                 )
             ):
                 try:
-                    return AutoTokenizer.from_pretrained(
-                        str(tokenizer_path),
-                        local_files_only=True,
-                    )
+                    return Tokenizer.from_file(str(tokenizer_path / "tokenizer.json"))
                 except Exception:
                     logger.exception(
-                        "Local DistilBERT tokenizer is invalid; "
+                        "Local DistilBERT tokenizer.json is invalid; "
                         "trying Hugging Face Hub."
                     )
 
-            # Download only tokenizer assets; do not pull PyTorch weights
-            # just to run the ONNX backend.
+            # Download only tokenizer assets from Hugging Face Hub.
             from huggingface_hub import snapshot_download
 
             logger.info(
@@ -623,10 +531,7 @@ class FastGatekeeper:
                 ],
             )
 
-            return AutoTokenizer.from_pretrained(
-                str(tokenizer_path),
-                local_files_only=True,
-            )
+            return Tokenizer.from_file(str(tokenizer_path / "tokenizer.json"))
 
         except Exception:
             logger.exception(
@@ -706,48 +611,6 @@ class FastGatekeeper:
             except Exception:
                 logger.exception(
                     "ONNX inference failed."
-                )
-
-        # PyTorch inference
-        if (
-            self.torch_model is not None
-            and self.onnx_tokenizer is not None
-        ):
-            try:
-                import torch
-
-                inputs = self.onnx_tokenizer(
-                    combined,
-                    return_tensors="pt",
-                    truncation=True,
-                    padding=True,
-                    max_length=256,
-                )
-
-                inputs = {
-                    k: v.to(self.torch_device)
-                    for k, v in inputs.items()
-                }
-
-                with torch.inference_mode():
-                    outputs = self.torch_model(**inputs)
-
-                    probs = torch.softmax(
-                        outputs.logits,
-                        dim=1,
-                    ).cpu().numpy()[0]
-
-                benign_prob = float(probs[0])
-                phishing_prob = float(probs[1])
-
-                return (
-                    round(phishing_prob, 4),
-                    round(benign_prob, 4),
-                )
-
-            except Exception:
-                logger.exception(
-                    "PyTorch inference failed."
                 )
 
         # Lexicon fallback
